@@ -1,4 +1,4 @@
 #!/bin/bash
-# Start the locally built demo image (bin/setup) at http://127.0.0.1:8040/ (another port: PORT=8050 bin/run).
+# Start the locally built demo image (bin/setup) at http://127.0.0.1:8045/ (another port: PORT=8055 bin/run).
 # The container is removed when it stops, and with it every change made in the shop.
-exec docker run --rm -it -p "127.0.0.1:${PORT:-8040}:8000" lfs-docker:latest
+exec docker run --rm -it -p "127.0.0.1:${PORT:-8045}:8000" lfs-docker:latest

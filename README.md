@@ -26,7 +26,7 @@ The [lfs-starter](https://github.com/diefenbach/lfs-starter) template at the com
 | Command | What it does |
 |---|---|
 | `bin/setup` | build the image locally as `lfs-docker:latest` |
-| `bin/run` | start it at http://127.0.0.1:8040/ (another port: `PORT=8050 bin/run`) |
+| `bin/run` | start it at http://127.0.0.1:8045/ (another port: `PORT=8055 bin/run`) |
 | `bin/test` | build the image, start a container, and check the home page, a product page with its image, the stylesheets, and the admin login |
 
 A release: push a tag `v<version>`. GitHub Actions tests the image and publishes it for amd64 and arm64 to
