@@ -1,0 +1,6 @@
+#!/bin/bash
+# Build the demo image as lfs-docker:latest from the Dockerfile here (safe to run again). Then start it with bin/run.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+docker build -t lfs-docker:latest .
+echo "Done. Start the shop with bin/run, then open http://127.0.0.1:${PORT:-8040}/ (manage: /manage/dashboard/, admin / admin)."

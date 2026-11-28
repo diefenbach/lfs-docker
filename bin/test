@@ -1,0 +1,43 @@
+#!/bin/bash
+# Build the image (or test IMAGE=<name> if given), start a container, and check what a user sees: the shop's home
+# page, a product page with its image, the stylesheets, and that admin / admin can log in. Exits non-zero on the
+# first failure.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+IMAGE="${IMAGE:-}"
+if [ -z "$IMAGE" ]; then
+    IMAGE=lfs-docker:test
+    docker build -q -t "$IMAGE" . >/dev/null
+fi
+
+container="$(docker run -d --rm -p 127.0.0.1::8000 "$IMAGE")"
+trap 'docker stop "$container" >/dev/null' EXIT
+base="http://$(docker port "$container" 8000/tcp | head -1)"
+
+fail() { echo "FAIL: $*"; docker logs "$container" 2>&1 | tail -20; exit 1; }
+
+for _ in $(seq 60); do
+    curl -fs -o /dev/null "$base/" && break
+    sleep 0.5
+done
+
+home="$(curl -fs "$base/")" || fail "home page does not answer"
+grep -q "Demo Shop" <<<"$home" || fail "home page does not show the demo shop"
+
+css="$(grep -o '/static/[^"]*\.css' <<<"$home" | head -1)"
+[ -n "$css" ] || fail "home page links no stylesheet"
+curl -fs -o /dev/null "$base$css" || fail "stylesheet $css is not served"
+
+product="$(curl -fs "$base/product/product-2/")" || fail "product page does not answer"
+grep -q "Product 2" <<<"$product" || fail "product page does not show the product"
+image="$(grep -o '/media/[^"]*\.png' <<<"$product" | head -1)"
+[ -n "$image" ] || fail "product page shows no image"
+type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$image")" || fail "product image $image is not served"
+[ "$type" = "image/png" ] || fail "product image $image has type $type"
+
+docker exec "$container" python manage.py shell -v0 -c \
+    "from django.contrib.auth import authenticate; assert authenticate(username='admin', password='admin').is_superuser" \
+    || fail "admin / admin cannot log in"
+
+echo "OK: $IMAGE"
