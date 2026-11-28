@@ -4,7 +4,7 @@ Try [LFS](https://github.com/diefenbach/django-lfs) in one command: a ready shop
 and pages.
 
 ```sh
-docker run --rm -p 8000:8000 ghcr.io/diefenbach/lfs-docker
+docker run --rm -p 8000:8000 ghcr.io/diefenbach/lfs
 ```
 
 Then open http://localhost:8000/ for the shop and http://localhost:8000/manage/dashboard/ to manage it
@@ -30,4 +30,4 @@ The [lfs-starter](https://github.com/diefenbach/lfs-starter) template at the com
 | `bin/test` | build the image, start a container, and check the home page, a product page with its image, the stylesheets, and the admin login |
 
 A release: push a tag `v<version>`. GitHub Actions tests the image and publishes it for amd64 and arm64 to
-`ghcr.io/diefenbach/lfs-docker` as `:<version>` and `:latest`.
+`ghcr.io/diefenbach/lfs` as `:<version>` and `:latest`.

@@ -1,5 +1,5 @@
 # Builds and tests the demo image on every push to main and every pull request. A tag v* also publishes it for
-# amd64 and arm64 to ghcr.io/<owner>/lfs-docker, as :<version> and :latest.
+# amd64 and arm64 to ghcr.io/<owner>/lfs, as :<version> and :latest.
 name: Image
 
 on:
@@ -36,7 +36,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ghcr.io/${{ github.repository_owner }}/lfs
           tags: |
             type=semver,pattern={{version}}
             type=raw,value=latest
