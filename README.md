@@ -4,7 +4,7 @@ Try [LFS](https://github.com/diefenbach/django-lfs) in one command: a ready shop
 and pages.
 
 ```sh
-docker run --rm -p 8000:8000 ghcr.io/diefenbach/lfs
+docker run --rm --pull=always -p 8000:8000 ghcr.io/diefenbach/lfs
 ```
 
 Then open http://localhost:8000/ for the shop and http://localhost:8000/manage/dashboard/ to manage it
