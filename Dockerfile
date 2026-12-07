@@ -7,7 +7,7 @@ FROM python:3.12.16-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /usr/local/bin/uv
 
 # The lfs-starter commit the image is built from; update it to take changes of the template.
-ARG STARTER_REF=1a92eeeb6335aa98904b4d385c0a11cfec338428
+ARG STARTER_REF=871da197ccb5ea522292805ca01f397b78afbb81
 ADD https://github.com/diefenbach/lfs-starter.git#${STARTER_REF} /app
 WORKDIR /app
 
