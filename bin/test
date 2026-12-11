@@ -1,7 +1,12 @@
 #!/bin/bash
 # Build the image (or test IMAGE=<name> if given), start a container, and check what a user sees: the shop's home
-# page, a product page with its image, the stylesheets, and that admin / admin can log in. Exits non-zero on the
-# first failure.
+# page, a product page with variants and its image, the stylesheets, the demo catalogue (filters, sold-out variant,
+# configurable product, voucher, delivery countries), the dashboard with the sample orders and without external
+# requests, and that admin / admin can log in. Then start the public demo
+# (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
+# limit, blocked admin and account changes, the demo login, where an order's mail goes (the console on the laptop,
+# the demo's Mailpit, nowhere and without errors when the demo runs without Mailpit), and sandboxed uploads. Exits
+# non-zero on the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,8 +34,12 @@ css="$(grep -o '/static/[^"]*\.css' <<<"$home" | head -1)"
 [ -n "$css" ] || fail "home page links no stylesheet"
 curl -fs -o /dev/null "$base$css" || fail "stylesheet $css is not served"
 
-product="$(curl -fs "$base/product/product-2/")" || fail "product page does not answer"
-grep -q "Product 2" <<<"$product" || fail "product page does not show the product"
+product="$(curl -fs "$base/product/linen-summer-dress-s-sage/")" || fail "variant page does not answer"
+grep -q "Linen Summer Dress" <<<"$product" || fail "variant page does not show the product"
+grep -q "Size" <<<"$product" && grep -q "Colour" <<<"$product" || fail "variant page offers no size and colour"
+grep -q "Not deliverable" <<<"$(curl -fs "$base/product/linen-summer-dress-m-navy/")" \
+    || fail "the sold-out variant is offered as deliverable"
+grep -q "set-product-filter/women/" <<<"$(curl -fs "$base/category-women/")" || fail "category shows no filters"
 image="$(grep -o '/media/[^"]*\.png' <<<"$product" | head -1)"
 [ -n "$image" ] || fail "product page shows no image"
 type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$image")" || fail "product image $image is not served"
@@ -39,5 +48,154 @@ type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$image")" || fail "prod
 docker exec "$container" python manage.py shell -v0 -c \
     "from django.contrib.auth import authenticate; assert authenticate(username='admin', password='admin').is_superuser" \
     || fail "admin / admin cannot log in"
+
+docker exec "$container" python manage.py shell -v0 -c "
+from django.contrib.auth.models import User
+from django.test import Client
+from lfs.catalog.models import Category, Product
+from lfs.catalog.utils import get_filtered_products_for_category
+from lfs.core.models import Shop
+from lfs.order.models import Order
+from lfs.voucher.models import Voucher
+
+women = Category.objects.get(slug='women')
+sage = women.get_all_products()[0].property_groups.get().properties.get(name='Colour').options.get(name='Sage')
+key = f'{sage.property.groups.get().id}_{sage.property_id}'
+found = get_filtered_products_for_category(
+    women, {'select-filter': {key: {'property_id': sage.property_id, 'property_group_id': sage.property.groups.get().id,
+                                    'value': str(sage.id)}}}, None, None)
+assert [p.slug for p in found] == ['linen-summer-dress'], found
+assert Product.objects.filter(sub_type='3', active=True).exists(), 'no configurable product'
+skus = list(Product.objects.filter(parent__slug='linen-summer-dress').values_list('sku', flat=True))
+assert len(skus) == 9 and len(set(skus)) == 9, skus
+assert sorted(Shop.objects.get().shipping_countries.values_list('code', flat=True)) == ['de', 'us']
+assert Voucher.objects.get(number='WELCOME10').active
+assert Order.objects.count() == 40
+
+# The dashboard shows the sample orders and asks no external service (the weather tile needs the shop's city).
+import lfs.manage.dashboard.weather as weather
+requests = []
+def record(url, *args, **kwargs):
+    requests.append(url)
+    raise OSError('no network in this test')
+weather.urlopen = record
+client = Client(HTTP_HOST='localhost')
+client.force_login(User.objects.get(username='admin'))
+response = client.get('/manage/dashboard/')
+assert response.status_code == 200, response.status_code
+latest = Order.objects.order_by('-created').first().number
+assert latest in response.content.decode(), 'dashboard does not list the latest sample order'
+assert not requests, requests
+" || fail "demo catalogue, orders or dashboard are wrong"
+
+# Places a guest order for a sneaker with markup in the name, as a visitor would, and collects the errors LFS logs
+# when a mail cannot be sent (LFS does not let them fail the checkout). Run with python manage.py shell -c.
+checkout_py='
+import logging
+from django.test import Client
+from lfs.catalog.models import Product
+mail_errors = []
+class Collect(logging.Handler):
+    def emit(self, record):
+        mail_errors.append(record.getMessage())
+logging.getLogger("lfs.mail.utils").addHandler(Collect(logging.ERROR))
+client = Client(HTTP_HOST="127.0.0.1")
+def post(url, data):
+    response = client.post(url, data, secure=True)
+    assert response.status_code == 302, (url, response.status_code, response.content.decode()[:2000])
+sneaker = Product.objects.get(slug="canvas-sneaker").id
+post("/product-form-dispatcher/", {"product_id": sneaker, "quantity": 1, "action": "add-to-cart"})
+checkout_page = client.get("/checkout/addresses", secure=True).content.decode()
+name = "<script>x</script><img src=x onerror=alert(1)>"
+address = {"firstname": name, "lastname": "Mustermann", "line1": "Musterstr. 1", "city": "Berlin", "state": "",
+           "code": "10115", "country": "DE", "phone": "123", "email": "max@example.com"}
+post("/checkout/addresses", {f"{kind}-{key}": value for kind in ("invoice", "shipping") for key, value in address.items()})
+post("/checkout/payment-and-shipping", {"payment_method": 3, "shipping-method": 1})
+post("/checkout/check-and-pay", {"confirm_toc": "on"})
+'
+
+# On the laptop the order's mail is printed to the console.
+printed="$(docker exec "$container" python manage.py shell -v0 -c "$checkout_py
+assert not mail_errors, mail_errors")" || fail "an order on the laptop fails"
+grep -q "^To: max@example.com" <<<"$printed" || fail "an order's mail on the laptop is not printed to the console"
+
+# The public demo, with its Mailpit on a network of their own
+MAILPIT_IMAGE=axllent/mailpit:v1.34.1
+network="lfs-docker-test-$$"
+docker network create "$network" >/dev/null
+mailpit="$(docker run -d --rm --network "$network" --network-alias mailpit "$MAILPIT_IMAGE")"
+demo="$(docker run -d --rm --network "$network" -p 127.0.0.1::8000 -e DJANGO_ALLOWED_HOSTS=127.0.0.1 \
+    -e EMAIL_HOST=mailpit -e EMAIL_PORT=1025 "$IMAGE" demo/start.sh)"
+shop="$container"
+trap 'docker stop "$shop" "$demo" "$mailpit" >/dev/null; docker network rm "$network" >/dev/null' EXIT
+container="$demo"  # fail() shows the demo's log from here on
+base="http://$(docker port "$demo" 8000/tcp | head -1)"
+in_demo() { docker exec -e DJANGO_SETTINGS_MODULE=demo.settings -e DJANGO_SECRET_KEY=test "$demo" "$@"; }
+
+for _ in $(seq 60); do
+    curl -fs -o /dev/null "$base/" && break
+    sleep 0.5
+done
+
+home="$(curl -fs -D - "$base/")" || fail "demo home page does not answer"  # headers and page
+grep -q "lfs-demo-banner" <<<"$home" || fail "demo home page shows no demo banner"
+grep -q "demo@example.com" <<<"$home" || fail "demo banner shows no login"
+grep -q 'public at <a href="/mails/"' <<<"$home" || fail "demo banner does not say that e-mails are public"
+grep -qi "^x-robots-tag: noindex" <<<"$home" || fail "demo home page is not marked noindex"
+css="$(grep -o '/static/[^"]*\.css' <<<"$home" | head -1)"
+curl -fs -o /dev/null "$base$css" || fail "demo stylesheet $css is not served"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$base/nope/")" = 404 ] || fail "demo runs with debug on (or shows no 404)"
+
+status="$(head -c 3000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}' -F 'f=@-' "$base/")"
+[ "$status" = 413 ] || fail "demo accepts a 3 MB upload (status $status)"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$base/admin/")" = 404 ] || fail "demo offers Django's admin"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$base/my-password/")" = 403 ] || fail "demo allows changing a password"
+
+in_demo python manage.py shell -v0 -c "
+from django.contrib.auth import authenticate
+demo = authenticate(username='demo@example.com', password='demo')
+assert demo and demo.has_perm('core.manage_shop') and not demo.is_staff and not demo.is_superuser, demo
+assert authenticate(username='admin', password='admin') is None
+from lfs.payment.models import PaymentMethod
+assert not PaymentMethod.objects.filter(active=True, name='Direct debit').exists()
+" || fail "demo users or payment methods are wrong"
+
+# The demo manager's own dashboard: the sales tiles in this order, without the tiles about mails and moderation.
+in_demo python manage.py shell -v0 -c "
+from django.contrib.auth.models import User
+from django.test import Client
+client = Client(HTTP_HOST='127.0.0.1')
+client.force_login(User.objects.get(username='demo@example.com'))
+page = client.get('/manage/dashboard/', secure=True).content.decode()
+import re
+shown = re.findall(r'class=\"dashboard-cell[^\"]*\" data-key=\"([a-z-]+)\"', page)
+assert shown == ['greeting', 'revenue-today', 'revenue-month', 'revenue-year', 'revenue-per-day', 'revenue-per-month',
+                 'top-products', 'latest-orders', 'open-orders', 'low-stock', 'latest-reviews'], shown
+" || fail "the demo manager's dashboard is wrong"
+
+# Without Mailpit (EMAIL_HOST unset, e.g. demo/start.sh on a laptop) the demo drops its mails: an order goes through
+# without trying a mail server and logging an error.
+in_demo env -u EMAIL_HOST python manage.py shell -v0 -c "$checkout_py
+assert not mail_errors, mail_errors
+" || fail "an order in the demo without Mailpit tries to send its mail"
+
+# With Mailpit the order's mail arrives there, also with markup in the name; the checkout pages say that the mails
+# are public.
+in_demo python manage.py shell -v0 -c "$checkout_py
+import json, time, urllib.request
+assert 'All e-mails of the demo are public' in checkout_page, 'the checkout page has no notice about public e-mails'
+assert not mail_errors, mail_errors
+for _ in range(20):
+    found = json.load(urllib.request.urlopen('http://mailpit:8025/api/v1/messages'))['messages']
+    if found:
+        break
+    time.sleep(0.5)
+assert any(m['To'][0]['Address'] == 'max@example.com' for m in found), found
+" || fail "an order in the demo does not reach Mailpit"
+
+in_demo sh -c "printf '<script>alert(1)</script>' > media/evil.html"
+headers="$(curl -fs -D - -o /dev/null "$base/media/evil.html")" || fail "demo does not serve uploaded files"
+grep -qi "^content-disposition: attachment" <<<"$headers" || fail "demo serves an uploaded HTML file inline"
+grep -qi "^content-security-policy: sandbox" <<<"$headers" || fail "demo serves uploaded files without sandbox"
 
 echo "OK: $IMAGE"
