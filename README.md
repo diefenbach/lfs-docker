@@ -28,12 +28,13 @@ served sandboxed and as downloads. A reset is recreating the container.
 ```sh
 docker run -d -p 127.0.0.1:8000:8000 -e DJANGO_ALLOWED_HOSTS=demo.django-lfs.com \
     -e DJANGO_CSRF_TRUSTED_ORIGINS=https://demo.django-lfs.com -e DJANGO_BEHIND_PROXY=true \
-    ghcr.io/diefenbach/lfs demo/start.sh
+    ghcr.io/diefenbach/lfs:<version> demo/start.sh
 ```
 
-It expects a reverse proxy with HTTPS in front (session cookies are secure-only). Optional: `DJANGO_SECRET_KEY`
-(otherwise a new random key per container), `DEMO_RESET_INTERVAL` (banner text, default "every hour"),
-`GUNICORN_WORKERS` (default 1, with 4 threads each).
+Run a released tag, not `:latest`, so a reset (recreating the container) never changes the version. It expects a
+reverse proxy with HTTPS in front (session cookies are secure-only). Optional: `DJANGO_SECRET_KEY` (otherwise a new
+random key per container), `DEMO_RESET_INTERVAL` (banner text, default "every hour"), `GUNICORN_WORKERS` (default 1,
+with 4 threads each).
 
 ## What is inside
 
