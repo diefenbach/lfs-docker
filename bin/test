@@ -1,7 +1,9 @@
 #!/bin/bash
 # Build the image (or test IMAGE=<name> if given), start a container, and check what a user sees: the shop's home
-# page, a product page with its image, the stylesheets, and that admin / admin can log in. Exits non-zero on the
-# first failure.
+# page, a product page with its image, the stylesheets, and that admin / admin can log in. Then start the public demo
+# (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
+# limit, blocked admin and account changes, the demo login, no outgoing mail, and sandboxed uploads. Exits non-zero
+# on the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -39,5 +41,69 @@ type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$image")" || fail "prod
 docker exec "$container" python manage.py shell -v0 -c \
     "from django.contrib.auth import authenticate; assert authenticate(username='admin', password='admin').is_superuser" \
     || fail "admin / admin cannot log in"
+
+# The public demo
+demo="$(docker run -d --rm -p 127.0.0.1::8000 -e DJANGO_ALLOWED_HOSTS=127.0.0.1 \
+    -e EMAIL_HOST=127.0.0.1 -e EMAIL_PORT=2525 -e EMAIL_USE_TLS=false "$IMAGE" demo/start.sh)"
+shop="$container"
+trap 'docker stop "$shop" "$demo" >/dev/null' EXIT
+container="$demo"  # fail() shows the demo's log from here on
+base="http://$(docker port "$demo" 8000/tcp | head -1)"
+in_demo() { docker exec -e DJANGO_SETTINGS_MODULE=demo.settings -e DJANGO_SECRET_KEY=test "$demo" "$@"; }
+
+for _ in $(seq 60); do
+    curl -fs -o /dev/null "$base/" && break
+    sleep 0.5
+done
+
+home="$(curl -fs -D - "$base/")" || fail "demo home page does not answer"  # headers and page
+grep -q "lfs-demo-banner" <<<"$home" || fail "demo home page shows no demo banner"
+grep -q "demo@example.com" <<<"$home" || fail "demo banner shows no login"
+grep -qi "^x-robots-tag: noindex" <<<"$home" || fail "demo home page is not marked noindex"
+css="$(grep -o '/static/[^"]*\.css' <<<"$home" | head -1)"
+curl -fs -o /dev/null "$base$css" || fail "demo stylesheet $css is not served"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$base/nope/")" = 404 ] || fail "demo runs with debug on (or shows no 404)"
+
+status="$(head -c 3000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}' -F 'f=@-' "$base/")"
+[ "$status" = 413 ] || fail "demo accepts a 3 MB upload (status $status)"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$base/admin/")" = 404 ] || fail "demo offers Django's admin"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$base/my-password/")" = 403 ] || fail "demo allows changing a password"
+
+in_demo python manage.py shell -v0 -c "
+from django.contrib.auth import authenticate
+demo = authenticate(username='demo@example.com', password='demo')
+assert demo and demo.has_perm('core.manage_shop') and not demo.is_staff and not demo.is_superuser, demo
+assert authenticate(username='admin', password='admin') is None
+from lfs.payment.models import PaymentMethod
+assert not PaymentMethod.objects.filter(active=True, name='Direct debit').exists()
+" || fail "demo users or payment methods are wrong"
+
+# A mail sent in the demo must not reach the SMTP server the container is pointed at.
+in_demo python -c "
+import socket, threading
+server = socket.socket(); server.bind(('127.0.0.1', 2525)); server.listen(); server.settimeout(3)
+connected = []
+def accept():
+    try:
+        connection, _ = server.accept()
+        connected.append(connection)
+        connection.close()  # so a sending demo fails at once instead of waiting for a greeting
+    except OSError:
+        pass
+thread = threading.Thread(target=accept); thread.start()
+import django; django.setup()
+from django.core.mail import send_mail
+try:
+    send_mail('test', 'test', 'shop@example.com', ['someone@example.org'])
+except OSError:
+    pass  # what a demo that tries to send gets from the closed connection; the assert below reports it
+thread.join()
+assert not connected, 'the demo opened an SMTP connection'
+" || fail "demo sends mail"
+
+in_demo sh -c "printf '<script>alert(1)</script>' > media/evil.html"
+headers="$(curl -fs -D - -o /dev/null "$base/media/evil.html")" || fail "demo does not serve uploaded files"
+grep -qi "^content-disposition: attachment" <<<"$headers" || fail "demo serves an uploaded HTML file inline"
+grep -qi "^content-security-policy: sandbox" <<<"$headers" || fail "demo serves uploaded files without sandbox"
 
 echo "OK: $IMAGE"
