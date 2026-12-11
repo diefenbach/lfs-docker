@@ -1,6 +1,8 @@
 #!/bin/bash
 # Build the image (or test IMAGE=<name> if given), start a container, and check what a user sees: the shop's home
-# page, a product page with its image, the stylesheets, and that admin / admin can log in. Then start the public demo
+# page, a product page with variants and its image, the stylesheets, the demo catalogue (filters, sold-out variant,
+# configurable product, voucher, delivery countries), the dashboard with the sample orders and without external
+# requests, and that admin / admin can log in. Then start the public demo
 # (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
 # limit, blocked admin and account changes, the demo login, no outgoing mail, and sandboxed uploads. Exits non-zero
 # on the first failure.
@@ -31,8 +33,12 @@ css="$(grep -o '/static/[^"]*\.css' <<<"$home" | head -1)"
 [ -n "$css" ] || fail "home page links no stylesheet"
 curl -fs -o /dev/null "$base$css" || fail "stylesheet $css is not served"
 
-product="$(curl -fs "$base/product/product-2/")" || fail "product page does not answer"
-grep -q "Product 2" <<<"$product" || fail "product page does not show the product"
+product="$(curl -fs "$base/product/linen-summer-dress-s-sage/")" || fail "variant page does not answer"
+grep -q "Linen Summer Dress" <<<"$product" || fail "variant page does not show the product"
+grep -q "Size" <<<"$product" && grep -q "Colour" <<<"$product" || fail "variant page offers no size and colour"
+grep -q "Not deliverable" <<<"$(curl -fs "$base/product/linen-summer-dress-m-navy/")" \
+    || fail "the sold-out variant is offered as deliverable"
+grep -q "set-product-filter/women/" <<<"$(curl -fs "$base/category-women/")" || fail "category shows no filters"
 image="$(grep -o '/media/[^"]*\.png' <<<"$product" | head -1)"
 [ -n "$image" ] || fail "product page shows no image"
 type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$image")" || fail "product image $image is not served"
@@ -41,6 +47,45 @@ type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$image")" || fail "prod
 docker exec "$container" python manage.py shell -v0 -c \
     "from django.contrib.auth import authenticate; assert authenticate(username='admin', password='admin').is_superuser" \
     || fail "admin / admin cannot log in"
+
+docker exec "$container" python manage.py shell -v0 -c "
+from django.contrib.auth.models import User
+from django.test import Client
+from lfs.catalog.models import Category, Product
+from lfs.catalog.utils import get_filtered_products_for_category
+from lfs.core.models import Shop
+from lfs.order.models import Order
+from lfs.voucher.models import Voucher
+
+women = Category.objects.get(slug='women')
+sage = women.get_all_products()[0].property_groups.get().properties.get(name='Colour').options.get(name='Sage')
+key = f'{sage.property.groups.get().id}_{sage.property_id}'
+found = get_filtered_products_for_category(
+    women, {'select-filter': {key: {'property_id': sage.property_id, 'property_group_id': sage.property.groups.get().id,
+                                    'value': str(sage.id)}}}, None, None)
+assert [p.slug for p in found] == ['linen-summer-dress'], found
+assert Product.objects.filter(sub_type='3', active=True).exists(), 'no configurable product'
+skus = list(Product.objects.filter(parent__slug='linen-summer-dress').values_list('sku', flat=True))
+assert len(skus) == 9 and len(set(skus)) == 9, skus
+assert sorted(Shop.objects.get().shipping_countries.values_list('code', flat=True)) == ['de', 'us']
+assert Voucher.objects.get(number='WELCOME10').active
+assert Order.objects.count() == 40
+
+# The dashboard shows the sample orders and asks no external service (the weather tile needs the shop's city).
+import lfs.manage.dashboard.weather as weather
+requests = []
+def record(url, *args, **kwargs):
+    requests.append(url)
+    raise OSError('no network in this test')
+weather.urlopen = record
+client = Client(HTTP_HOST='localhost')
+client.force_login(User.objects.get(username='admin'))
+response = client.get('/manage/dashboard/')
+assert response.status_code == 200, response.status_code
+latest = Order.objects.order_by('-created').first().number
+assert latest in response.content.decode(), 'dashboard does not list the latest sample order'
+assert not requests, requests
+" || fail "demo catalogue, orders or dashboard are wrong"
 
 # The public demo
 demo="$(docker run -d --rm -p 127.0.0.1::8000 -e DJANGO_ALLOWED_HOSTS=127.0.0.1 \
