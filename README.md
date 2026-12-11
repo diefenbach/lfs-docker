@@ -23,7 +23,8 @@ The same image runs the public demo (demo.django-lfs.com) with `demo/start.sh`: 
 files from WhiteNoise, and its own database `demo.sqlite3` in which `admin` cannot log in and the demo manager
 `demo@example.com` / `demo` may use the management only. `demo/` holds its settings and a middleware that shows a
 banner with the login on every page, marks pages `noindex`, refuses requests over 2 MB, Django's admin, and changing
-a password or e-mail. No mail leaves the demo (Django's dummy mail backend). Uploaded files other than images are
+a password or e-mail. Mails go to the demo's [Mailpit](https://mailpit.axllent.org/) (`EMAIL_HOST`, `EMAIL_PORT`),
+whose inbox is public at `/mails/`, as the banner says; without `EMAIL_HOST` they are dropped. Uploaded files other than images are
 served sandboxed and as downloads. A reset is recreating the container.
 
 ```sh

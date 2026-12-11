@@ -5,7 +5,7 @@ keeps ``project.settings``.
 
 Environment: ``DJANGO_ALLOWED_HOSTS``, ``DJANGO_CSRF_TRUSTED_ORIGINS``, ``DJANGO_BEHIND_PROXY`` as in lfs-starter;
 ``DJANGO_SECRET_KEY`` (``demo/start.sh`` generates one per container when unset); ``DEMO_RESET_INTERVAL`` for the
-banner text (default "every hour").
+banner text (default "every hour"); ``EMAIL_HOST`` and ``EMAIL_PORT`` (default 1025) of the demo's Mailpit.
 """
 
 import os
@@ -28,9 +28,20 @@ DATABASES = {
 
 ROOT_URLCONF = "demo.urls"
 
-# Visitors enter any address at checkout, registration, and the contact form: no mail may leave the demo, or it is
-# a spam relay. The dummy backend drops every message (console would put visitors' data into the server log).
-EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
+# Visitors enter any address at checkout, registration, and the contact form: no mail may reach a real mail server,
+# or the demo is a spam relay. The mails go to the demo's Mailpit (EMAIL_HOST, EMAIL_PORT), whose inbox is public at
+# /mails/ and which sends nothing on; without EMAIL_HOST the dummy backend drops them. Never TLS or a login, so a
+# real mail server configured by mistake refuses them.
+if os.environ.get("EMAIL_HOST"):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.environ["EMAIL_HOST"]
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "1025"))
+    EMAIL_USE_TLS = False
+    EMAIL_HOST_USER = ""
+    EMAIL_HOST_PASSWORD = ""  # noqa: S105 - no login on purpose
+    EMAIL_TIMEOUT = 5
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 
 MIDDLEWARE = [
     MIDDLEWARE[0],  # SecurityMiddleware

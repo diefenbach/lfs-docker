@@ -4,8 +4,8 @@
 # configurable product, voucher, delivery countries), the dashboard with the sample orders and without external
 # requests, and that admin / admin can log in. Then start the public demo
 # (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
-# limit, blocked admin and account changes, the demo login, no outgoing mail, and sandboxed uploads. Exits non-zero
-# on the first failure.
+# limit, blocked admin and account changes, the demo login, that an order's mail arrives in the demo's Mailpit, and
+# sandboxed uploads. Exits non-zero on the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -87,11 +87,15 @@ assert latest in response.content.decode(), 'dashboard does not list the latest 
 assert not requests, requests
 " || fail "demo catalogue, orders or dashboard are wrong"
 
-# The public demo
-demo="$(docker run -d --rm -p 127.0.0.1::8000 -e DJANGO_ALLOWED_HOSTS=127.0.0.1 \
-    -e EMAIL_HOST=127.0.0.1 -e EMAIL_PORT=2525 -e EMAIL_USE_TLS=false "$IMAGE" demo/start.sh)"
+# The public demo, with its Mailpit on a network of their own
+MAILPIT_IMAGE=axllent/mailpit:v1.34.1
+network="lfs-docker-test-$$"
+docker network create "$network" >/dev/null
+mailpit="$(docker run -d --rm --network "$network" --network-alias mailpit "$MAILPIT_IMAGE")"
+demo="$(docker run -d --rm --network "$network" -p 127.0.0.1::8000 -e DJANGO_ALLOWED_HOSTS=127.0.0.1 \
+    -e EMAIL_HOST=mailpit -e EMAIL_PORT=1025 "$IMAGE" demo/start.sh)"
 shop="$container"
-trap 'docker stop "$shop" "$demo" >/dev/null' EXIT
+trap 'docker stop "$shop" "$demo" "$mailpit" >/dev/null; docker network rm "$network" >/dev/null' EXIT
 container="$demo"  # fail() shows the demo's log from here on
 base="http://$(docker port "$demo" 8000/tcp | head -1)"
 in_demo() { docker exec -e DJANGO_SETTINGS_MODULE=demo.settings -e DJANGO_SECRET_KEY=test "$demo" "$@"; }
@@ -104,6 +108,7 @@ done
 home="$(curl -fs -D - "$base/")" || fail "demo home page does not answer"  # headers and page
 grep -q "lfs-demo-banner" <<<"$home" || fail "demo home page shows no demo banner"
 grep -q "demo@example.com" <<<"$home" || fail "demo banner shows no login"
+grep -q 'public at <a href="/mails/"' <<<"$home" || fail "demo banner does not say that e-mails are public"
 grep -qi "^x-robots-tag: noindex" <<<"$home" || fail "demo home page is not marked noindex"
 css="$(grep -o '/static/[^"]*\.css' <<<"$home" | head -1)"
 curl -fs -o /dev/null "$base$css" || fail "demo stylesheet $css is not served"
@@ -136,28 +141,36 @@ assert shown == ['greeting', 'revenue-today', 'revenue-month', 'revenue-year', '
                  'top-products', 'latest-orders', 'open-orders', 'low-stock', 'latest-reviews'], shown
 " || fail "the demo manager's dashboard is wrong"
 
-# A mail sent in the demo must not reach the SMTP server the container is pointed at.
-in_demo python -c "
-import socket, threading
-server = socket.socket(); server.bind(('127.0.0.1', 2525)); server.listen(); server.settimeout(3)
-connected = []
-def accept():
-    try:
-        connection, _ = server.accept()
-        connected.append(connection)
-        connection.close()  # so a sending demo fails at once instead of waiting for a greeting
-    except OSError:
-        pass
-thread = threading.Thread(target=accept); thread.start()
-import django; django.setup()
-from django.core.mail import send_mail
-try:
-    send_mail('test', 'test', 'shop@example.com', ['someone@example.org'])
-except OSError:
-    pass  # what a demo that tries to send gets from the closed connection; the assert below reports it
-thread.join()
-assert not connected, 'the demo opened an SMTP connection'
-" || fail "demo sends mail"
+# An order placed through the checkout sends its mail to the demo's Mailpit, also with markup in the name; the
+# checkout pages say that the mails are public.
+in_demo python manage.py shell -v0 -c "
+import json, time, urllib.request
+from django.test import Client
+client = Client(HTTP_HOST='127.0.0.1')
+def get(url):
+    return client.get(url, secure=True)
+def post(url, data):
+    response = client.post(url, data, secure=True)
+    assert response.status_code == 302, (url, response.status_code, response.content.decode()[:2000])
+    return response
+from lfs.catalog.models import Product
+sneaker = Product.objects.get(slug='canvas-sneaker').id
+post('/product-form-dispatcher/', {'product_id': sneaker, 'quantity': 1, 'action': 'add-to-cart'})
+page = get('/checkout/addresses').content.decode()
+assert 'All e-mails of the demo are public' in page, 'the checkout page has no notice about public e-mails'
+name = '<script>x</script><img src=x onerror=alert(1)>'
+address = {'firstname': name, 'lastname': 'Mustermann', 'line1': 'Musterstr. 1', 'city': 'Berlin', 'state': '',
+           'code': '10115', 'country': 'DE', 'phone': '123', 'email': 'max@example.com'}
+post('/checkout/addresses', {f'{kind}-{key}': value for kind in ('invoice', 'shipping') for key, value in address.items()})
+post('/checkout/payment-and-shipping', {'payment_method': 3, 'shipping-method': 1})
+post('/checkout/check-and-pay', {'confirm_toc': 'on'})
+for _ in range(20):
+    found = json.load(urllib.request.urlopen('http://mailpit:8025/api/v1/messages'))['messages']
+    if found:
+        break
+    time.sleep(0.5)
+assert any(m['To'][0]['Address'] == 'max@example.com' for m in found), found
+" || fail "an order in the demo does not reach Mailpit"
 
 in_demo sh -c "printf '<script>alert(1)</script>' > media/evil.html"
 headers="$(curl -fs -D - -o /dev/null "$base/media/evil.html")" || fail "demo does not serve uploaded files"
