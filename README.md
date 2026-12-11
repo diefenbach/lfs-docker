@@ -1,7 +1,8 @@
 # lfs-docker
 
-Try [LFS](https://github.com/diefenbach/django-lfs) in one command: a ready shop with demo categories, products,
-and pages.
+Try [LFS](https://github.com/diefenbach/django-lfs) in one command: a ready clothing shop with about 25 products
+from invented brands, variants by size and colour, filters, a configurable product, a voucher (`WELCOME10`), reviews,
+and 40 sample orders for the dashboard.
 
 ```sh
 docker run --rm --pull=always -p 8000:8000 ghcr.io/diefenbach/lfs
