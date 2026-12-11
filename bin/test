@@ -2,11 +2,11 @@
 # Build the image (or test IMAGE=<name> if given), start a container, and check what a user sees: the shop's home
 # page, a product page with variants and its image, the stylesheets, the demo catalogue (filters, sold-out variant,
 # configurable product, voucher, delivery countries), the dashboard with the sample orders and without external
-# requests, and that admin / admin can log in. Then start the public demo
-# (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
-# limit, blocked admin and account changes, the demo login, where an order's mail goes (the console on the laptop,
-# the demo's Mailpit, nowhere and without errors when the demo runs without Mailpit), and sandboxed uploads. Exits
-# non-zero on the first failure.
+# requests, and that admin / admin can log in. Then start the public demo (demo/start.sh) from the same image and
+# check its carousel (3 slides with pictures, editable by the demo manager) and its guards: banner, noindex, static
+# files without debug, upload limit, blocked admin and account changes, the demo login, where an order's mail goes
+# (the console on the laptop, the demo's Mailpit, nowhere and without errors when the demo runs without Mailpit), and
+# sandboxed uploads. Exits non-zero on the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -146,6 +146,18 @@ css="$(grep -o '/static/[^"]*\.css' <<<"$home" | head -1)"
 curl -fs -o /dev/null "$base$css" || fail "demo stylesheet $css is not served"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/nope/")" = 404 ] || fail "demo runs with debug on (or shows no 404)"
 
+# The home page shows the carousel add-on: three slides, each with its picture and a link to a category.
+[ "$(grep -o 'class="swiper-slide"' <<<"$home" | wc -l)" -eq 3 ] || fail "demo home page shows no carousel of 3 slides"
+for link in /category-women/ /category-sale/ /category-shoes/; do
+    grep -q "<a href=\"$link\"><img class=\"slide-image\"" <<<"$home" || fail "no carousel slide links to $link"
+done
+slides="$(grep -o 'class="slide-image" src="[^"]*"' <<<"$home" | cut -d'"' -f4)"
+[ "$(wc -l <<<"$slides")" -eq 3 ] || fail "carousel slides have no pictures"
+for slide in $slides; do
+    type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$slide")" || fail "carousel picture $slide is not served"
+    [ "$type" = "image/png" ] || fail "carousel picture $slide has type $type"
+done
+
 status="$(head -c 3000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}' -F 'f=@-' "$base/")"
 [ "$status" = 413 ] || fail "demo accepts a 3 MB upload (status $status)"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/admin/")" = 404 ] || fail "demo offers Django's admin"
@@ -171,7 +183,21 @@ import re
 shown = re.findall(r'class=\"dashboard-cell[^\"]*\" data-key=\"([a-z-]+)\"', page)
 assert shown == ['greeting', 'revenue-today', 'revenue-month', 'revenue-year', 'revenue-per-day', 'revenue-per-month',
                  'top-products', 'latest-orders', 'open-orders', 'low-stock', 'latest-reviews'], shown
-" || fail "the demo manager's dashboard is wrong"
+
+# The demo manager edits the carousel like the rest of the shop.
+from lfs_carousel.models import CarouselItem
+page = client.get('/manage/shop/carousel/', secure=True).content.decode()
+assert 'Free returns' in page, 'the carousel tab does not list the slides'
+from django.urls import reverse
+items = list(CarouselItem.objects.all())
+item = next(i for i in items if i.title == 'Free returns')
+response = client.post(reverse('lfs_carousel_update_items', args=[item.content_type_id, item.content_id]),
+                       {'item': [str(i.pk) for i in items], f'title-{item.pk}': 'Free returns, 30 days',
+                        f'link-{item.pk}': item.link, f'text-{item.pk}': item.text}, secure=True)
+assert response.status_code == 302 and response['Location'] == reverse('lfs_manage_shop_carousel'), response
+item.refresh_from_db()
+assert item.title == 'Free returns, 30 days', item.title
+" || fail "the demo manager's dashboard or carousel is wrong"
 
 # Without Mailpit (EMAIL_HOST unset, e.g. demo/start.sh on a laptop) the demo drops its mails: an order goes through
 # without trying a mail server and logging an error.

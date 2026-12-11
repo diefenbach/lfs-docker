@@ -25,7 +25,9 @@ files from WhiteNoise, and its own database `demo.sqlite3` in which `admin` cann
 banner with the login on every page, marks pages `noindex`, refuses requests over 2 MB, Django's admin, and changing
 a password or e-mail. Mails go to the demo's [Mailpit](https://mailpit.axllent.org/) (`EMAIL_HOST`, `EMAIL_PORT`),
 whose inbox is public at `/mails/`, as the banner says; without `EMAIL_HOST` they are dropped. Uploaded files other than images are
-served sandboxed and as downloads. A reset is recreating the container.
+served sandboxed and as downloads. The demo also shows the [lfs-carousel](https://github.com/diefenbach/lfs-carousel)
+add-on: three slides on the home page, which the demo manager can edit under Shop > Carousel; the plain image leaves
+it out. A reset is recreating the container.
 
 ```sh
 docker run -d -p 127.0.0.1:8000:8000 -e DJANGO_ALLOWED_HOSTS=demo.django-lfs.com \
@@ -49,7 +51,7 @@ The [lfs-starter](https://github.com/diefenbach/lfs-starter) template at the com
 |---|---|
 | `bin/setup` | build the image locally as `lfs-docker:latest` |
 | `bin/run` | start it at http://127.0.0.1:8045/ (another port: `PORT=8055 bin/run`) |
-| `bin/test` | build the image, start a container, and check the home page, a product page with its image, the stylesheets, and the admin login; then the same for the public demo and its guards |
+| `bin/test` | build the image, start a container, and check the home page, a product page with its image, the stylesheets, and the admin login; then the same for the public demo, its carousel, and its guards |
 
 A release: push a tag `v<version>`. GitHub Actions tests the image and publishes it for amd64 and arm64 to
 `ghcr.io/diefenbach/lfs` as `:<version>` and `:latest`.
