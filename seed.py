@@ -190,6 +190,19 @@ shop.description = f"""
 <a href="https://django-lfs.com/">LFS</a>, the online shop based on Django. Browse the categories, filter by size,
 colour and material, and order whatever you like: nothing is shipped and no money changes hands.</p>
 <p>Use the voucher code <strong>{VOUCHER}</strong> at checkout for 10 % off.</p>
+<div class="demo-tour border border-2 rounded-3 px-4 pt-3 pb-4 mt-4" style="border-style: dashed !important;">
+<h2 class="h4 mt-0 mb-3">Tour of this demo</h2>
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 demo-links">
+<div class="col"><a class="d-flex gap-3 h-100 p-3 rounded-3 bg-body-tertiary text-decoration-none text-body" href="/category-women/"><i class="bi bi-funnel fs-4" aria-hidden="true"></i><span><strong class="d-block">Filters and scrolling</strong><span class="small text-body-secondary">in Women</span></span></a></div>
+<div class="col"><a class="d-flex gap-3 h-100 p-3 rounded-3 bg-body-tertiary text-decoration-none text-body" href="/product/linen-summer-dress/"><i class="bi bi-palette fs-4" aria-hidden="true"></i><span><strong class="d-block">Size and colour</strong><span class="small text-body-secondary">Linen Summer Dress, one combination sold out</span></span></a></div>
+<div class="col"><a class="d-flex gap-3 h-100 p-3 rounded-3 bg-body-tertiary text-decoration-none text-body" href="/product/oxford-shirt/"><i class="bi bi-table fs-4" aria-hidden="true"></i><span><strong class="d-block">Variants in a table</strong><span class="small text-body-secondary">Oxford Shirt</span></span></a></div>
+<div class="col"><a class="d-flex gap-3 h-100 p-3 rounded-3 bg-body-tertiary text-decoration-none text-body" href="/product/canvas-sneaker/"><i class="bi bi-rulers fs-4" aria-hidden="true"></i><span><strong class="d-block">Shoe sizes</strong><span class="small text-body-secondary">Canvas Sneaker, the largest sold out</span></span></a></div>
+<div class="col"><a class="d-flex gap-3 h-100 p-3 rounded-3 bg-body-tertiary text-decoration-none text-body" href="/product/trail-runner/"><i class="bi bi-bell fs-4" aria-hidden="true"></i><span><strong class="d-block">Back-in-stock e-mail</strong><span class="small text-body-secondary">Trail Runner, sold out</span></span></a></div>
+<div class="col"><a class="d-flex gap-3 h-100 p-3 rounded-3 bg-body-tertiary text-decoration-none text-body" href="/product/personalised-tote-bag/"><i class="bi bi-pencil fs-4" aria-hidden="true"></i><span><strong class="d-block">Configurable product</strong><span class="small text-body-secondary">Personalised Tote Bag with your own text</span></span></a></div>
+<div class="col"><a class="d-flex gap-3 h-100 p-3 rounded-3 bg-body-tertiary text-decoration-none text-body" href="/product/cotton-socks/"><i class="bi bi-calculator fs-4" aria-hidden="true"></i><span><strong class="d-block">Base price</strong><span class="small text-body-secondary">Cotton Socks, price per pack and per pair</span></span></a></div>
+<div class="col"><a class="d-flex gap-3 h-100 p-3 rounded-3 bg-body-tertiary text-decoration-none text-body" href="/category-sale/"><i class="bi bi-tag fs-4" aria-hidden="true"></i><span><strong class="d-block">Sale prices</strong><span class="small text-body-secondary">in Sale</span></span></a></div>
+</div>
+</div>
 """
 shop.save()
 shop.invoice_countries.add(germany)
