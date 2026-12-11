@@ -2,11 +2,11 @@
 ``lfs_init`` has just filled.
 
 It shows what LFS can do: categories with filters (size, colour, material), products with variants (size x colour,
-each with its own SKU, stock and colour image, one of each sold out), a sold-out product with the back-in-stock form
-(Trail Runner), a configurable product, accessories and related products, invented brands as manufacturers, delivery
-times, stock, topsellers and featured products, a voucher, reviews, and about 40 orders over the last months for the
-dashboard. Every name, brand, customer and address is invented (customers at example.com). The product pictures are
-drawn here; there are no photos or third-party files.
+each with its own SKU, stock and colour image, one of each sold out, the Oxford Shirt's listed in a table), a
+sold-out product with the back-in-stock form (Trail Runner), a configurable product, accessories and related
+products, invented brands as manufacturers, delivery times, stock, topsellers and featured products, a voucher,
+reviews, and about 40 orders over the last months for the dashboard. Every name, brand, customer and address is
+invented (customers at example.com). The product pictures are drawn here; there are no photos or third-party files.
 
 Dates are relative to the build, so the dashboard looks alive for some weeks after it. Also creates the superuser
 admin / admin.
@@ -49,6 +49,7 @@ from lfs.catalog.settings import (  # noqa: E402
     CONFIGURABLE_PRODUCT,
     DELIVERY_TIME_UNIT_DAYS,
     DELIVERY_TIME_UNIT_WEEKS,
+    LIST,
     PRODUCT_WITH_VARIANTS,
     PROPERTY_SELECT_FIELD,
     PROPERTY_TEXT_FIELD,
@@ -326,6 +327,7 @@ PRODUCTS = [
 # button.
 SOLD_OUT = {"linen-summer-dress": ("M", "Navy")}
 SOLD_OUT_PRODUCT = "trail-runner"
+LIST_VARIANTS = "oxford-shirt"
 
 
 
@@ -363,7 +365,8 @@ for position, (name, slug, brand, cats, price, sale, shape, material, colours, s
         add_picture(product, shape, colours[0])
     else:
         product.sub_type = PRODUCT_WITH_VARIANTS
-        product.variants_display_type = SELECT
+        # The Oxford Shirt lists its variants in a table; the others choose size and colour in select boxes.
+        product.variants_display_type = LIST if slug == LIST_VARIANTS else SELECT
         add_picture(product, shape, colours[0])
         variant_position = 0
         for colour in colours:

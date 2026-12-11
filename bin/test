@@ -41,6 +41,8 @@ grep -q "Not deliverable" <<<"$(curl -fs "$base/product/linen-summer-dress-m-nav
     || fail "the sold-out variant is offered as deliverable"
 grep -q "back-in-stock-email" <<<"$(curl -fs "$base/product/trail-runner/")" \
     || fail "the sold-out product offers no back-in-stock form"
+grep -q 'class="variant-list"' <<<"$(curl -fs "$base/product/oxford-shirt/")" \
+    || fail "the Oxford Shirt does not list its variants"
 grep -q "set-product-filter/women/" <<<"$(curl -fs "$base/category-women/")" || fail "category shows no filters"
 image="$(grep -o '/media/[^"]*\.png' <<<"$product" | head -1)"
 [ -n "$image" ] || fail "product page shows no image"
