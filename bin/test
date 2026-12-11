@@ -123,6 +123,19 @@ from lfs.payment.models import PaymentMethod
 assert not PaymentMethod.objects.filter(active=True, name='Direct debit').exists()
 " || fail "demo users or payment methods are wrong"
 
+# The demo manager's own dashboard: the sales tiles in this order, without the tiles about mails and moderation.
+in_demo python manage.py shell -v0 -c "
+from django.contrib.auth.models import User
+from django.test import Client
+client = Client(HTTP_HOST='127.0.0.1')
+client.force_login(User.objects.get(username='demo@example.com'))
+page = client.get('/manage/dashboard/', secure=True).content.decode()
+import re
+shown = re.findall(r'class=\"dashboard-cell[^\"]*\" data-key=\"([a-z-]+)\"', page)
+assert shown == ['greeting', 'revenue-today', 'revenue-month', 'revenue-year', 'revenue-per-day', 'revenue-per-month',
+                 'top-products', 'latest-orders', 'open-orders', 'low-stock', 'latest-reviews'], shown
+" || fail "the demo manager's dashboard is wrong"
+
 # A mail sent in the demo must not reach the SMTP server the container is pointed at.
 in_demo python -c "
 import socket, threading
