@@ -4,8 +4,9 @@
 # configurable product, voucher, delivery countries), the dashboard with the sample orders and without external
 # requests, and that admin / admin can log in. Then start the public demo
 # (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
-# limit, blocked admin and account changes, the demo login, that an order's mail arrives in the demo's Mailpit, and
-# sandboxed uploads. Exits non-zero on the first failure.
+# limit, blocked admin and account changes, the demo login, where an order's mail goes (the console on the laptop,
+# the demo's Mailpit, nowhere and without errors when the demo runs without Mailpit), and sandboxed uploads. Exits
+# non-zero on the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -87,6 +88,37 @@ assert latest in response.content.decode(), 'dashboard does not list the latest 
 assert not requests, requests
 " || fail "demo catalogue, orders or dashboard are wrong"
 
+# Places a guest order for a sneaker with markup in the name, as a visitor would, and collects the errors LFS logs
+# when a mail cannot be sent (LFS does not let them fail the checkout). Run with python manage.py shell -c.
+checkout_py='
+import logging
+from django.test import Client
+from lfs.catalog.models import Product
+mail_errors = []
+class Collect(logging.Handler):
+    def emit(self, record):
+        mail_errors.append(record.getMessage())
+logging.getLogger("lfs.mail.utils").addHandler(Collect(logging.ERROR))
+client = Client(HTTP_HOST="127.0.0.1")
+def post(url, data):
+    response = client.post(url, data, secure=True)
+    assert response.status_code == 302, (url, response.status_code, response.content.decode()[:2000])
+sneaker = Product.objects.get(slug="canvas-sneaker").id
+post("/product-form-dispatcher/", {"product_id": sneaker, "quantity": 1, "action": "add-to-cart"})
+checkout_page = client.get("/checkout/addresses", secure=True).content.decode()
+name = "<script>x</script><img src=x onerror=alert(1)>"
+address = {"firstname": name, "lastname": "Mustermann", "line1": "Musterstr. 1", "city": "Berlin", "state": "",
+           "code": "10115", "country": "DE", "phone": "123", "email": "max@example.com"}
+post("/checkout/addresses", {f"{kind}-{key}": value for kind in ("invoice", "shipping") for key, value in address.items()})
+post("/checkout/payment-and-shipping", {"payment_method": 3, "shipping-method": 1})
+post("/checkout/check-and-pay", {"confirm_toc": "on"})
+'
+
+# On the laptop the order's mail is printed to the console.
+printed="$(docker exec "$container" python manage.py shell -v0 -c "$checkout_py
+assert not mail_errors, mail_errors")" || fail "an order on the laptop fails"
+grep -q "^To: max@example.com" <<<"$printed" || fail "an order's mail on the laptop is not printed to the console"
+
 # The public demo, with its Mailpit on a network of their own
 MAILPIT_IMAGE=axllent/mailpit:v1.34.1
 network="lfs-docker-test-$$"
@@ -141,29 +173,18 @@ assert shown == ['greeting', 'revenue-today', 'revenue-month', 'revenue-year', '
                  'top-products', 'latest-orders', 'open-orders', 'low-stock', 'latest-reviews'], shown
 " || fail "the demo manager's dashboard is wrong"
 
-# An order placed through the checkout sends its mail to the demo's Mailpit, also with markup in the name; the
-# checkout pages say that the mails are public.
-in_demo python manage.py shell -v0 -c "
+# Without Mailpit (EMAIL_HOST unset, e.g. demo/start.sh on a laptop) the demo drops its mails: an order goes through
+# without trying a mail server and logging an error.
+in_demo env -u EMAIL_HOST python manage.py shell -v0 -c "$checkout_py
+assert not mail_errors, mail_errors
+" || fail "an order in the demo without Mailpit tries to send its mail"
+
+# With Mailpit the order's mail arrives there, also with markup in the name; the checkout pages say that the mails
+# are public.
+in_demo python manage.py shell -v0 -c "$checkout_py
 import json, time, urllib.request
-from django.test import Client
-client = Client(HTTP_HOST='127.0.0.1')
-def get(url):
-    return client.get(url, secure=True)
-def post(url, data):
-    response = client.post(url, data, secure=True)
-    assert response.status_code == 302, (url, response.status_code, response.content.decode()[:2000])
-    return response
-from lfs.catalog.models import Product
-sneaker = Product.objects.get(slug='canvas-sneaker').id
-post('/product-form-dispatcher/', {'product_id': sneaker, 'quantity': 1, 'action': 'add-to-cart'})
-page = get('/checkout/addresses').content.decode()
-assert 'All e-mails of the demo are public' in page, 'the checkout page has no notice about public e-mails'
-name = '<script>x</script><img src=x onerror=alert(1)>'
-address = {'firstname': name, 'lastname': 'Mustermann', 'line1': 'Musterstr. 1', 'city': 'Berlin', 'state': '',
-           'code': '10115', 'country': 'DE', 'phone': '123', 'email': 'max@example.com'}
-post('/checkout/addresses', {f'{kind}-{key}': value for kind in ('invoice', 'shipping') for key, value in address.items()})
-post('/checkout/payment-and-shipping', {'payment_method': 3, 'shipping-method': 1})
-post('/checkout/check-and-pay', {'confirm_toc': 'on'})
+assert 'All e-mails of the demo are public' in checkout_page, 'the checkout page has no notice about public e-mails'
+assert not mail_errors, mail_errors
 for _ in range(20):
     found = json.load(urllib.request.urlopen('http://mailpit:8025/api/v1/messages'))['messages']
     if found:
