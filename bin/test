@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the image (or test IMAGE=<name> if given), start a container, and check what a user sees: the shop's home
 # page, a product page with variants and its image, the stylesheets, the demo catalogue (filters, sold-out
-# variants, shoe sizes, configurable product, voucher, delivery countries), the dashboard with the sample
+# variants, shoe sizes, base price, configurable product, voucher, delivery countries), the dashboard with the sample
 # orders and without external requests, and that admin / admin can log in. Then start the public demo
 # (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
 # limit, blocked admin and account changes, the demo login, where an order's mail goes (the console on the laptop,
@@ -47,6 +47,8 @@ women="$(curl -fs "$base/category-women/")" || fail "category Women does not ans
 grep -q "set-product-filter/women/" <<<"$women" || fail "category shows no filters"
 grep -q "Not deliverable" <<<"$(curl -fs "$base/product/canvas-sneaker-eu-44-white/")" \
     || fail "the sneaker's sold-out shoe size is offered as deliverable"
+grep -q 'class="base-price"' <<<"$(curl -fs "$base/product/cotton-socks/")" \
+    || fail "the socks show no base price"
 image="$(grep -o '/media/[^"]*\.png' <<<"$product" | head -1)"
 [ -n "$image" ] || fail "product page shows no image"
 type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$image")" || fail "product image $image is not served"

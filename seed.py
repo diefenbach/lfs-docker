@@ -4,10 +4,11 @@
 It shows what LFS can do: categories with filters (size, colour, material), products with variants (size x colour,
 or shoe sizes for the Canvas Sneaker and the Leather Chelsea Boot, each with its own SKU, stock and colour image,
 one of each sold out, the Oxford Shirt's listed in a table), a sold-out product with the back-in-stock form (Trail
-Runner), a configurable product, accessories and related products, invented brands as manufacturers, delivery times,
-stock, topsellers and featured products, a voucher, reviews, and about 40 orders over the last months for the
-dashboard. Every name, brand, customer and address is invented (customers at example.com). The product pictures are
-drawn here; there are no photos or third-party files.
+Runner), a configurable product, a base price per unit (the socks: price per pack, base price per pair), accessories
+and related products, invented brands as manufacturers, delivery times, stock, topsellers and featured products, a
+voucher, reviews, and about 40 orders over the last months for the dashboard. Every name, brand, customer and
+address is invented (customers at example.com). The product pictures are drawn here; there are no photos or
+third-party files.
 
 Dates are relative to the build, so the dashboard looks alive for some weeks after it. Also creates the superuser
 admin / admin.
@@ -45,8 +46,10 @@ from lfs.catalog.models import (  # noqa: E402
     PropertyGroup,
     PropertyOption,
     StaticBlock,
+    Unit,
 )
 from lfs.catalog.settings import (  # noqa: E402
+    CHOICES_YES,
     CONFIGURABLE_PRODUCT,
     DELIVERY_TIME_UNIT_DAYS,
     DELIVERY_TIME_UNIT_WEEKS,
@@ -388,6 +391,16 @@ for position, (name, slug, brand, cats, price, sale, shape, material, colours, s
                     product.default_variant = variant
         product.save()
     products[slug] = product
+
+# The socks are sold by the pack of three and show their base price per pair below the price.
+socks = products["cotton-socks"]
+socks.price_unit = "pack"
+socks.active_base_price = CHOICES_YES
+socks.base_price_unit = "pair"
+socks.base_price_amount = 3
+socks.save()
+for name in ["pack", "pair"]:  # the product form offers the shop's units
+    Unit.objects.get_or_create(name=name, defaults={"position": Unit.objects.count() * 10 + 10})
 
 # A configurable product: the customer chooses the print, and the gift wrap costs extra.
 tote = products["personalised-tote-bag"]
