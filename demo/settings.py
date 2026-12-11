@@ -1,5 +1,5 @@
 """Settings of the public demo: the lfs-starter settings with debug off, a separate database without the known
-admin password, no outgoing mail, static files served by WhiteNoise, and the demo middleware (banner, upload limit,
+admin password, the carousel add-on, no outgoing mail, static files served by WhiteNoise, and the demo middleware (banner, upload limit,
 blocked account changes, noindex). Start it with ``demo/start.sh``; laptop use (``docker run`` without a command)
 keeps ``project.settings``.
 
@@ -14,7 +14,7 @@ import os
 os.environ["DJANGO_DEBUG"] = "false"
 
 from project.settings import *  # noqa: E402, F403
-from project.settings import BASE_DIR, MIDDLEWARE  # noqa: E402
+from project.settings import BASE_DIR, INSTALLED_APPS, MIDDLEWARE  # noqa: E402
 
 # Built by demo/prepare.py from the laptop database: admin cannot log in, the demo manager can.
 DATABASES = {
@@ -27,6 +27,9 @@ DATABASES = {
 }
 
 ROOT_URLCONF = "demo.urls"
+
+# The carousel add-on, so visitors see it on the home page and the demo manager can edit it (Shop > Carousel).
+INSTALLED_APPS = [*INSTALLED_APPS, "lfs_carousel"]
 
 # Visitors enter any address at checkout, registration, and the contact form: no mail may reach a real mail server,
 # or the demo is a spam relay. The mails go to the demo's Mailpit (EMAIL_HOST, EMAIL_PORT), whose inbox is public at
@@ -49,6 +52,11 @@ MIDDLEWARE = [
     "demo.middleware.DemoMiddleware",
     *MIDDLEWARE[1:],
 ]
+
+# The footer links to LFS on GitHub: a star, and where to report a bug found in the demo (the theme hides both by
+# default).
+LFS_SHOW_GITHUB_STAR = True
+LFS_SHOW_BUG_REPORT_LINK = True
 
 DEMO_MAX_REQUEST_BYTES = 2 * 1024 * 1024
 DEMO_RESET_INTERVAL = os.environ.get("DEMO_RESET_INTERVAL", "every hour")

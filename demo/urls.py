@@ -1,10 +1,11 @@
-"""URLs of the demo: the shop's URLs, plus uploaded files, which Django serves itself here because nginx cannot see
+"""URLs of the demo: the shop's URLs and the carousel add-on's, plus uploaded files, which Django serves itself here because nginx cannot see
 the container's files (the media live in the container, so a reset is recreating it)."""
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
-from django.urls import re_path
+from django.urls import include, path, re_path
 from django.views.static import serve
+from lfs_carousel.views import carousel
 
 from project.urls import urlpatterns as shop_urlpatterns
 
@@ -23,4 +24,8 @@ def media(request: HttpRequest, path: str) -> HttpResponse:
     return response
 
 
-urlpatterns = [re_path(r"^media/(?P<path>.*)$", media), *shop_urlpatterns]
+urlpatterns = [
+    re_path(r"^media/(?P<path>.*)$", media),
+    path("carousel/", include(carousel.urls)),
+    *shop_urlpatterns,
+]
