@@ -1,8 +1,8 @@
 #!/bin/bash
 # Build the image (or test IMAGE=<name> if given), start a container, and check what a user sees: the shop's home
-# page, a product page with variants and its image, the stylesheets, the demo catalogue (filters, sold-out variant,
-# configurable product, voucher, delivery countries), the dashboard with the sample orders and without external
-# requests, and that admin / admin can log in. Then start the public demo
+# page, a product page with variants and its image, the stylesheets, the demo catalogue (filters, sold-out
+# variants, shoe sizes, configurable product, voucher, delivery countries), the dashboard with the sample
+# orders and without external requests, and that admin / admin can log in. Then start the public demo
 # (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
 # limit, blocked admin and account changes, the demo login, where an order's mail goes (the console on the laptop,
 # the demo's Mailpit, nowhere and without errors when the demo runs without Mailpit), and sandboxed uploads. Exits
@@ -43,7 +43,10 @@ grep -q "back-in-stock-email" <<<"$(curl -fs "$base/product/trail-runner/")" \
     || fail "the sold-out product offers no back-in-stock form"
 grep -q 'class="variant-list"' <<<"$(curl -fs "$base/product/oxford-shirt/")" \
     || fail "the Oxford Shirt does not list its variants"
-grep -q "set-product-filter/women/" <<<"$(curl -fs "$base/category-women/")" || fail "category shows no filters"
+women="$(curl -fs "$base/category-women/")" || fail "category Women does not answer"
+grep -q "set-product-filter/women/" <<<"$women" || fail "category shows no filters"
+grep -q "Not deliverable" <<<"$(curl -fs "$base/product/canvas-sneaker-eu-44-white/")" \
+    || fail "the sneaker's sold-out shoe size is offered as deliverable"
 image="$(grep -o '/media/[^"]*\.png' <<<"$product" | head -1)"
 [ -n "$image" ] || fail "product page shows no image"
 type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$image")" || fail "product image $image is not served"
@@ -107,7 +110,7 @@ client = Client(HTTP_HOST="127.0.0.1")
 def post(url, data):
     response = client.post(url, data, secure=True)
     assert response.status_code == 302, (url, response.status_code, response.content.decode()[:2000])
-sneaker = Product.objects.get(slug="canvas-sneaker").id
+sneaker = Product.objects.get(slug="canvas-sneaker-eu-40-white").id
 post("/product-form-dispatcher/", {"product_id": sneaker, "quantity": 1, "action": "add-to-cart"})
 checkout_page = client.get("/checkout/addresses", secure=True).content.decode()
 name = "<script>x</script><img src=x onerror=alert(1)>"

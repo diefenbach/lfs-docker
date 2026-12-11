@@ -2,11 +2,12 @@
 ``lfs_init`` has just filled.
 
 It shows what LFS can do: categories with filters (size, colour, material), products with variants (size x colour,
-each with its own SKU, stock and colour image, one of each sold out, the Oxford Shirt's listed in a table), a
-sold-out product with the back-in-stock form (Trail Runner), a configurable product, accessories and related
-products, invented brands as manufacturers, delivery times, stock, topsellers and featured products, a voucher,
-reviews, and about 40 orders over the last months for the dashboard. Every name, brand, customer and address is
-invented (customers at example.com). The product pictures are drawn here; there are no photos or third-party files.
+or shoe sizes for the Canvas Sneaker and the Leather Chelsea Boot, each with its own SKU, stock and colour image,
+one of each sold out, the Oxford Shirt's listed in a table), a sold-out product with the back-in-stock form (Trail
+Runner), a configurable product, accessories and related products, invented brands as manufacturers, delivery times,
+stock, topsellers and featured products, a voucher, reviews, and about 40 orders over the last months for the
+dashboard. Every name, brand, customer and address is invented (customers at example.com). The product pictures are
+drawn here; there are no photos or third-party files.
 
 Dates are relative to the build, so the dashboard looks alive for some weeks after it. Also creates the superuser
 admin / admin.
@@ -238,7 +239,7 @@ clothing = PropertyGroup.objects.create(name="Clothing")
 properties = {}
 for position, (name, options, variants) in enumerate(
     [
-        ("Size", ["XS", "S", "M", "L", "XL"], True),
+        ("Size", ["XS", "S", "M", "L", "XL", *(f"EU {n}" for n in range(38, 46))], True),
         ("Colour", list(COLOURS), True),
         ("Material", ["Cotton", "Linen", "Wool", "Denim", "Leather", "Suede", "Canvas", "Polyester"], False),
     ]
@@ -297,11 +298,11 @@ PRODUCTS = [
     ("Rain Jacket", "rain-jacket", "Fjordline", ["men", "sale"], 129, 89, "coat", "Polyester",
      ["Mustard"], [], fast, 5),
     ("Canvas Sneaker", "canvas-sneaker", "Kestrel Footwear", ["shoes"], 69, None, "sneaker", "Canvas",
-     ["White"], [], fast, 14),
+     ["White"], [f"EU {n}" for n in range(38, 45)], fast, 4),
     ("Trail Runner", "trail-runner", "Kestrel Footwear", ["shoes"], 119, None, "sneaker", "Polyester",
      ["Forest"], [], medium, 6),
     ("Leather Chelsea Boot", "leather-chelsea-boot", "Kestrel Footwear", ["shoes"], 159, None, "boot", "Leather",
-     ["Brown"], [], medium, 3),
+     ["Brown"], [f"EU {n}" for n in range(40, 46)], medium, 3),
     ("Suede Loafer", "suede-loafer", "Atelier Lumen", ["shoes"], 129, None, "loafer", "Suede",
      ["Camel"], [], medium, 5),
     ("Espadrille", "espadrille", "Kestrel Footwear", ["shoes", "sale"], 49, 29, "loafer", "Canvas",
@@ -373,8 +374,9 @@ for position, (name, slug, brand, cats, price, sale, shape, material, colours, s
             for size in sizes:
                 variant_position += 10
                 variant = Product.objects.create(
-                    name="", slug=f"{slug}-{size.lower()}-{colour.lower().replace(' ', '-')}", parent=product,
-                    sub_type=VARIANT, active=True, sku=f"{product.sku}-{colour[:3].upper()}-{size}",
+                    name="", slug=f"{slug}-{size.lower().replace(' ', '-')}-{colour.lower().replace(' ', '-')}",
+                    parent=product, sub_type=VARIANT, active=True,
+                    sku=f"{product.sku}-{colour[:3].upper()}-{size.removeprefix('EU ')}",
                     active_sku=True, active_images=True, variant_position=variant_position, price=price,
                     manage_stock_amount=True,
                     stock_amount=0 if sold_out(slug, size, colour, sizes, colours) else stock + random.randint(-2, 4),
