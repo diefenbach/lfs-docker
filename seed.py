@@ -161,6 +161,8 @@ def picture(shape: str, colour: str) -> ContentFile:
     if colour == "Stripes":
         for y in range(130, 500, 40):
             draw.line((175, y, 425, y), fill="#2b3a55", width=12)
+    # The shapes and their shadow fill x 80-520, y 70-560: cut the empty margin, so the product fills the picture.
+    canvas = canvas.crop((50, 66, 550, 566)).resize((600, 600), PILImage.LANCZOS)
     buf = io.BytesIO()
     canvas.save(buf, "PNG")
     return ContentFile(buf.getvalue(), f"{shape}-{colour.lower().replace(' ', '-')}.png")
