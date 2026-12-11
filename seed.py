@@ -29,7 +29,7 @@ from django.contrib.contenttypes.models import ContentType  # noqa: E402
 from django.core.files.base import ContentFile  # noqa: E402
 from django.utils import timezone  # noqa: E402
 from PIL import Image as PILImage  # noqa: E402
-from PIL import ImageDraw  # noqa: E402
+from PIL import ImageChops, ImageDraw  # noqa: E402
 from portlets.models import PortletAssignment, Slot  # noqa: E402
 from reviews.models import Review  # noqa: E402
 
@@ -159,8 +159,21 @@ def picture(shape: str, colour: str) -> ContentFile:
         else:
             draw.polygon(part, fill=fill, outline=outline, width=6)
     if colour == "Stripes":
-        for y in range(130, 500, 40):
-            draw.line((175, y, 425, y), fill="#2b3a55", width=12)
+        # The stripes only where the garment is, then its outline again on top of them.
+        mask = PILImage.new("L", canvas.size, 0)
+        mask_draw = ImageDraw.Draw(mask)
+        for part in SHAPES[shape]:
+            if not isinstance(part, tuple):
+                mask_draw.polygon(part, fill=255)
+        stripes = PILImage.new("RGB", canvas.size, "#2b3a55")
+        stripe_mask = PILImage.new("L", canvas.size, 0)
+        stripe_draw = ImageDraw.Draw(stripe_mask)
+        for y in range(150, 520, 44):
+            stripe_draw.rectangle((0, y, 600, y + 12), fill=255)
+        canvas.paste(stripes, (0, 0), ImageChops.multiply(stripe_mask, mask))
+        for part in SHAPES[shape]:
+            if not isinstance(part, tuple):
+                draw.polygon(part, outline=outline, width=6)
     # The shapes and their shadow fill x 80-520, y 70-560: cut the empty margin, so the product fills the picture.
     canvas = canvas.crop((50, 66, 550, 566)).resize((600, 600), PILImage.LANCZOS)
     buf = io.BytesIO()
