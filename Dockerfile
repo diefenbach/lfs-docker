@@ -19,7 +19,7 @@ ENV DJANGO_DEBUG=true \
     UV_NO_CACHE=1
 
 RUN uv sync --no-dev --extra production -q \
-    && uv pip install -q "whitenoise>=6.8,<7"
+    && uv pip install -q "whitenoise>=6.8,<7" "lfs-carousel>=2.1,<3"
 
 COPY seed.py /app/seed.py
 COPY demo /app/demo
