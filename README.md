@@ -16,6 +16,25 @@ Another language for the shop: `-e DJANGO_LANGUAGE_CODE=de`.
 **For trying LFS out only.** The image runs with debug on, SQLite, a known admin password, and Django's development
 server. For a real shop start from [lfs-starter](https://github.com/diefenbach/lfs-starter).
 
+## Public demo
+
+The same image runs the public demo (demo.django-lfs.com) with `demo/start.sh`: gunicorn with debug off, static
+files from WhiteNoise, and its own database `demo.sqlite3` in which `admin` cannot log in and the demo manager
+`demo@example.com` / `demo` may use the management only. `demo/` holds its settings and a middleware that shows a
+banner with the login on every page, marks pages `noindex`, refuses requests over 2 MB, Django's admin, and changing
+a password or e-mail. No mail leaves the demo (Django's dummy mail backend). Uploaded files other than images are
+served sandboxed and as downloads. A reset is recreating the container.
+
+```sh
+docker run -d -p 127.0.0.1:8000:8000 -e DJANGO_ALLOWED_HOSTS=demo.django-lfs.com \
+    -e DJANGO_CSRF_TRUSTED_ORIGINS=https://demo.django-lfs.com -e DJANGO_BEHIND_PROXY=true \
+    ghcr.io/diefenbach/lfs demo/start.sh
+```
+
+It expects a reverse proxy with HTTPS in front (session cookies are secure-only). Optional: `DJANGO_SECRET_KEY`
+(otherwise a new random key per container), `DEMO_RESET_INTERVAL` (banner text, default "every hour"),
+`GUNICORN_WORKERS` (default 1, with 4 threads each).
+
 ## What is inside
 
 The [lfs-starter](https://github.com/diefenbach/lfs-starter) template at the commit named in the `Dockerfile`
@@ -27,7 +46,7 @@ The [lfs-starter](https://github.com/diefenbach/lfs-starter) template at the com
 |---|---|
 | `bin/setup` | build the image locally as `lfs-docker:latest` |
 | `bin/run` | start it at http://127.0.0.1:8045/ (another port: `PORT=8055 bin/run`) |
-| `bin/test` | build the image, start a container, and check the home page, a product page with its image, the stylesheets, and the admin login |
+| `bin/test` | build the image, start a container, and check the home page, a product page with its image, the stylesheets, and the admin login; then the same for the public demo and its guards |
 
 A release: push a tag `v<version>`. GitHub Actions tests the image and publishes it for amd64 and arm64 to
 `ghcr.io/diefenbach/lfs` as `:<version>` and `:latest`.
