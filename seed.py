@@ -145,10 +145,10 @@ SHAPES = {
 
 
 def picture(shape: str, colour: str) -> ContentFile:
-    """A flat drawing of ``shape`` in ``colour`` on a light background, as PNG."""
+    """A flat drawing of ``shape`` in ``colour`` on a white background, as PNG."""
     fill = COLOURS[colour]
     outline = _darker(fill)
-    canvas = PILImage.new("RGB", (600, 600), "#f6f3ee")
+    canvas = PILImage.new("RGB", (600, 600), "white")
     draw = ImageDraw.Draw(canvas)
     draw.ellipse((90, 520, 510, 560), fill="#e7e1d8")  # shadow
     for part in SHAPES[shape]:
