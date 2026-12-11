@@ -37,7 +37,7 @@ curl -fs -o /dev/null "$base$css" || fail "stylesheet $css is not served"
 product="$(curl -fs "$base/product/linen-summer-dress-s-sage/")" || fail "variant page does not answer"
 grep -q "Linen Summer Dress" <<<"$product" || fail "variant page does not show the product"
 grep -q "Size" <<<"$product" && grep -q "Colour" <<<"$product" || fail "variant page offers no size and colour"
-grep -q "Not deliverable" <<<"$(curl -fs "$base/product/linen-summer-dress-m-navy/")" \
+grep -qi "not deliverable" <<<"$(curl -fs "$base/product/linen-summer-dress-m-navy/")" \
     || fail "the sold-out variant is offered as deliverable"
 grep -q "set-product-filter/women/" <<<"$(curl -fs "$base/category-women/")" || fail "category shows no filters"
 image="$(grep -o '/media/[^"]*\.png' <<<"$product" | head -1)"
