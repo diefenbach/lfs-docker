@@ -1,14 +1,14 @@
 """Demo data for the LFS image: a small clothing shop. Run once while the image is built, on a database that
 ``lfs_init`` has just filled.
 
-It shows what LFS can do: categories with filters (size, colour, material), products with variants (size x colour,
-or shoe sizes for the Canvas Sneaker and the Leather Chelsea Boot, each with its own SKU, stock and colour image,
-one of each sold out, the Oxford Shirt's listed in a table), a sold-out product with the back-in-stock form (Trail
-Runner), a configurable product, a base price per unit (the socks: price per pack, base price per pair), accessories
-and related products, invented brands as manufacturers, delivery times, stock, topsellers and featured products, a
-voucher, reviews, and about 40 orders over the last months for the dashboard. Every name, brand, customer and
-address is invented (customers at example.com). The product pictures are drawn here; there are no photos or
-third-party files.
+It shows what LFS can do: categories with filters (size, colour, material), Women with more products than fit on a
+page (the "load more" block), products with variants (size x colour, or shoe sizes for the Canvas Sneaker and the
+Leather Chelsea Boot, each with its own SKU, stock and colour image, one of each sold out, the Oxford Shirt's listed
+in a table), a sold-out product with the back-in-stock form (Trail Runner), a configurable product, a base price
+per unit (the socks: price per pack, base price per pair), accessories and related products, invented brands as
+manufacturers, delivery times, stock, topsellers and featured products, a voucher, reviews, and about 40 orders
+over the last months for the dashboard. Every name, brand, customer and address is invented (customers at
+example.com). The product pictures are drawn here; there are no photos or third-party files.
 
 Dates are relative to the build, so the dashboard looks alive for some weeks after it. Also creates the superuser
 admin / admin.
@@ -119,6 +119,8 @@ SHAPES = {
                (420, 500), (180, 500), (180, 260), (170, 340), (120, 330)]],
     "hoodie": [[(170, 160), (230, 120), (250, 70), (350, 70), (370, 120), (430, 160), (490, 380), (435, 390),
                 (420, 280), (420, 500), (180, 500), (180, 280), (165, 390), (110, 380)]],
+    "jumper": [[(170, 140), (250, 110), (275, 140), (300, 148), (325, 140), (350, 110), (430, 140), (490, 400),
+                (435, 410), (420, 260), (420, 500), (180, 500), (180, 260), (165, 410), (110, 400)]],
     "dress": [[(240, 90), (270, 90), (300, 130), (330, 90), (360, 90), (370, 200), (350, 250), (460, 510),
                (140, 510), (250, 250), (230, 200)]],
     "skirt": [[(220, 150), (380, 150), (390, 190), (470, 470), (130, 470), (210, 190)]],
@@ -324,6 +326,28 @@ PRODUCTS = [
      ["Natural"], [], fast, 1),
     ("Personalised Tote Bag", "personalised-tote-bag", "Maple & Co", ["accessories"], 35, None, "bag", "Canvas",
      ["Natural"], [], medium, 0),
+    ("Shirt Dress", "shirt-dress", "Fjordline", ["women"], 79, None, "dress", "Cotton",
+     ["Light blue", "White"], ["XS", "S", "M", "L"], fast, 5),
+    ("Wide-Leg Linen Trousers", "wide-leg-linen-trousers", "Fjordline", ["women"], 85, None, "trousers", "Linen",
+     ["Sand"], [], fast, 8),
+    ("Denim Jacket", "denim-jacket", "Northwind Supply", ["women"], 99, None, "coat", "Denim",
+     ["Indigo"], [], fast, 6),
+    ("Wrap Blouse", "wrap-blouse", "Atelier Lumen", ["women"], 69, None, "shirt", "Polyester",
+     ["Coral"], [], medium, 7),
+    ("Cable Knit Jumper", "cable-knit-jumper", "Maple & Co", ["women"], 95, None, "jumper", "Wool",
+     ["Natural"], [], fast, 5),
+    ("Denim Mini Skirt", "denim-mini-skirt", "Northwind Supply", ["women", "sale"], 55, 39, "skirt", "Denim",
+     ["Black"], [], fast, 9),
+    ("Trench Coat", "trench-coat", "Atelier Lumen", ["women"], 229, None, "coat", "Cotton",
+     ["Camel"], [], slow, 3),
+    ("Ribbed Tank Top", "ribbed-tank-top", "Maple & Co", ["women"], 19.90, None, "vest", "Cotton",
+     ["White"], [], fast, 25),
+    ("Turtleneck Jumper", "turtleneck-jumper", "Atelier Lumen", ["women"], 109, None, "jumper", "Wool",
+     ["Grey"], [], medium, 4),
+    ("Linen Shirt", "linen-shirt", "Fjordline", ["men"], 69, None, "shirt", "Linen",
+     ["White", "Sand"], ["M", "L", "XL"], fast, 6),
+    ("Merino Crew Jumper", "merino-crew-jumper", "Atelier Lumen", ["men"], 115, None, "jumper", "Wool",
+     ["Navy"], [], medium, 5),
 ]
 
 # Sold out: one variant of each product with variants, the last size in the last colour, and for the Linen Summer

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the image (or test IMAGE=<name> if given), start a container, and check what a user sees: the shop's home
-# page, a product page with variants and its image, the stylesheets, the demo catalogue (filters, sold-out
+# page, a product page with variants and its image, the stylesheets, the demo catalogue (filters, load more, sold-out
 # variants, shoe sizes, base price, configurable product, voucher, delivery countries), the dashboard with the sample
 # orders and without external requests, and that admin / admin can log in. Then start the public demo
 # (demo/start.sh) from the same image and check its guards: banner, noindex, static files without debug, upload
@@ -45,6 +45,7 @@ grep -q 'class="variant-list"' <<<"$(curl -fs "$base/product/oxford-shirt/")" \
     || fail "the Oxford Shirt does not list its variants"
 women="$(curl -fs "$base/category-women/")" || fail "category Women does not answer"
 grep -q "set-product-filter/women/" <<<"$women" || fail "category shows no filters"
+grep -q "lfs-load-more-button" <<<"$women" || fail "category Women shows no load-more block"
 grep -q "Not deliverable" <<<"$(curl -fs "$base/product/canvas-sneaker-eu-44-white/")" \
     || fail "the sneaker's sold-out shoe size is offered as deliverable"
 grep -q 'class="base-price"' <<<"$(curl -fs "$base/product/cotton-socks/")" \
