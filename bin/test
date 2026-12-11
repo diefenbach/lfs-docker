@@ -141,6 +141,7 @@ home="$(curl -fs -D - "$base/")" || fail "demo home page does not answer"  # hea
 grep -q "lfs-demo-banner" <<<"$home" || fail "demo home page shows no demo banner"
 grep -q "demo@example.com" <<<"$home" || fail "demo banner shows no login"
 grep -q 'public at <a href="/mails/"' <<<"$home" || fail "demo banner does not say that e-mails are public"
+grep -q "github.com/diefenbach/django-lfs/issues" <<<"$home" || fail "demo footer does not link the issues"
 grep -qi "^x-robots-tag: noindex" <<<"$home" || fail "demo home page is not marked noindex"
 css="$(grep -o '/static/[^"]*\.css' <<<"$home" | head -1)"
 curl -fs -o /dev/null "$base$css" || fail "demo stylesheet $css is not served"

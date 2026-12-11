@@ -53,6 +53,11 @@ MIDDLEWARE = [
     *MIDDLEWARE[1:],
 ]
 
+# The footer links to LFS on GitHub: a star, and where to report a bug found in the demo (the theme hides both by
+# default).
+LFS_SHOW_GITHUB_STAR = True
+LFS_SHOW_BUG_REPORT_LINK = True
+
 DEMO_MAX_REQUEST_BYTES = 2 * 1024 * 1024
 DEMO_RESET_INTERVAL = os.environ.get("DEMO_RESET_INTERVAL", "every hour")
 DEMO_LOGIN = "demo@example.com"
