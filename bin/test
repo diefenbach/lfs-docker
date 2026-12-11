@@ -39,6 +39,8 @@ grep -q "Linen Summer Dress" <<<"$product" || fail "variant page does not show t
 grep -q "Size" <<<"$product" && grep -q "Colour" <<<"$product" || fail "variant page offers no size and colour"
 grep -q "Not deliverable" <<<"$(curl -fs "$base/product/linen-summer-dress-m-navy/")" \
     || fail "the sold-out variant is offered as deliverable"
+grep -q "back-in-stock-email" <<<"$(curl -fs "$base/product/trail-runner/")" \
+    || fail "the sold-out product offers no back-in-stock form"
 grep -q "set-product-filter/women/" <<<"$(curl -fs "$base/category-women/")" || fail "category shows no filters"
 image="$(grep -o '/media/[^"]*\.png' <<<"$product" | head -1)"
 [ -n "$image" ] || fail "product page shows no image"

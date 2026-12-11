@@ -2,10 +2,11 @@
 ``lfs_init`` has just filled.
 
 It shows what LFS can do: categories with filters (size, colour, material), products with variants (size x colour,
-each with its own SKU, stock and colour image, one size sold out), a configurable product, accessories and related
-products, invented brands as manufacturers, delivery times, stock, topsellers and featured products, a voucher, reviews,
-and about 40 orders over the last months for the dashboard. Every name, brand, customer and address is invented
-(customers at example.com). The product pictures are drawn here; there are no photos or third-party files.
+each with its own SKU, stock and colour image, one of each sold out), a sold-out product with the back-in-stock form
+(Trail Runner), a configurable product, accessories and related products, invented brands as manufacturers, delivery
+times, stock, topsellers and featured products, a voucher, reviews, and about 40 orders over the last months for the
+dashboard. Every name, brand, customer and address is invented (customers at example.com). The product pictures are
+drawn here; there are no photos or third-party files.
 
 Dates are relative to the build, so the dashboard looks alive for some weeks after it. Also creates the superuser
 admin / admin.
@@ -175,6 +176,7 @@ shop.notification_emails = "shop@example.com"
 shop.city = ""  # no city: the dashboard's weather tile would ask an external service
 shop.product_cols = 3
 shop.product_rows = 4
+shop.back_in_stock_notifications = True  # sold-out products offer an e-mail when they are back
 shop.description = f"""
 <h1 class="first-heading">Welcome to the Demo Shop</h1>
 <p>Clothes, shoes and accessories from five invented brands, to try out
@@ -319,8 +321,18 @@ PRODUCTS = [
      ["Natural"], [], medium, 0),
 ]
 
-# Sold out: the Linen Summer Dress in size M, Navy (the other sizes and colours can be bought).
-SOLD_OUT = ("linen-summer-dress", "M", "Navy")
+# Sold out: one variant of each product with variants, the last size in the last colour, and for the Linen Summer
+# Dress size M, Navy. The Trail Runner is sold out, so its page offers the back-in-stock form instead of the cart
+# button.
+SOLD_OUT = {"linen-summer-dress": ("M", "Navy")}
+SOLD_OUT_PRODUCT = "trail-runner"
+
+
+
+def sold_out(slug: str, size: str, colour: str, sizes: list[str], colours: list[str]) -> bool:
+    """Whether the variant of the given size and colour is out of stock (see SOLD_OUT above)."""
+    return (size, colour) == SOLD_OUT.get(slug, (sizes[-1], colours[-1]))
+
 
 products = {}
 for position, (name, slug, brand, cats, price, sale, shape, material, colours, sizes, delivery, stock) in enumerate(
@@ -337,7 +349,8 @@ for position, (name, slug, brand, cats, price, sale, shape, material, colours, s
         ),
         for_sale=sale is not None, for_sale_price=sale or 0.0,
         manual_delivery_time=delivery is not fast, delivery_time=delivery,
-        manage_stock_amount=not sizes and slug != "personalised-tote-bag", stock_amount=0 if sizes else stock,
+        manage_stock_amount=not sizes and slug != "personalised-tote-bag",
+        stock_amount=0 if sizes or slug == SOLD_OUT_PRODUCT else stock,
         weight=0.5,
     )
     product.property_groups.add(clothing)
@@ -361,7 +374,7 @@ for position, (name, slug, brand, cats, price, sale, shape, material, colours, s
                     sub_type=VARIANT, active=True, sku=f"{product.sku}-{colour[:3].upper()}-{size}",
                     active_sku=True, active_images=True, variant_position=variant_position, price=price,
                     manage_stock_amount=True,
-                    stock_amount=0 if (slug, size, colour) == SOLD_OUT else stock + random.randint(-2, 4),
+                    stock_amount=0 if sold_out(slug, size, colour, sizes, colours) else stock + random.randint(-2, 4),
                 )
                 set_value(variant, "Size", size, PROPERTY_VALUE_TYPE_VARIANT, PROPERTY_VALUE_TYPE_FILTER)
                 set_value(variant, "Colour", colour, PROPERTY_VALUE_TYPE_VARIANT, PROPERTY_VALUE_TYPE_FILTER)
