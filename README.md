@@ -15,7 +15,7 @@ what you change is gone when it stops.
 Another language for the shop: `-e DJANGO_LANGUAGE_CODE=de`.
 
 **For trying LFS out only.** The image runs with debug on, SQLite, a known admin password, and Django's development
-server. For a real shop start from [lfs-starter](https://github.com/diefenbach/lfs-starter).
+server. For a real shop see the installation guide in the [LFS documentation](https://docs.django-lfs.com/).
 
 ## Public demo
 
@@ -42,8 +42,13 @@ with 4 threads each).
 
 ## What is inside
 
-The [lfs-starter](https://github.com/diefenbach/lfs-starter) template at the commit named in the `Dockerfile`
-(`STARTER_REF`), its packages installed from PyPI, and a database filled by `seed.py` while the image is built.
+| Path | What it is |
+|---|---|
+| `manage.py`, `project/` | the shop: a Django project with LFS, its default theme, and `lfs-canonical` (settings, URLs, WSGI) |
+| `pyproject.toml`, `uv.lock` | the packages, with `django-lfs` pinned to the release the image is tagged with; the image installs exactly the versions in `uv.lock` |
+| `seed.py` | the demo data, written into the database while the image is built |
+| `demo/` | the public demo: settings and URLs on top of `project/`, its middleware, `prepare.py` (its database and carousel), and `start.sh` |
+| `Dockerfile` | installs the packages, builds both databases and the static files |
 
 ## Development
 
@@ -54,4 +59,12 @@ The [lfs-starter](https://github.com/diefenbach/lfs-starter) template at the com
 | `bin/test` | build the image, start a container, and check the home page, a product page with its image, the stylesheets, and the admin login; then the same for the public demo, its carousel, and its guards |
 
 A release: push a tag `v<version>`. GitHub Actions tests the image and publishes it for amd64 and arm64 to
-`ghcr.io/diefenbach/lfs` as `:<version>` and `:latest`.
+`ghcr.io/diefenbach/lfs` as `:<version>` and `:latest`. The tag is the LFS version and a build number:
+`v1.17.1-1` is the first image with django-lfs 1.17.1, `v1.17.1-2` the next one with the same LFS.
+
+### A new LFS release
+
+1. Set the new version in `pyproject.toml` (`"django-lfs==1.18.0"`).
+2. `uv lock --upgrade` takes it and the newest allowed versions of the other packages (`uv lock` alone changes
+   only django-lfs and what it needs).
+3. `bin/test`; then commit `pyproject.toml` and `uv.lock`, merge, and tag the release `v1.18.0-1`.
