@@ -46,9 +46,8 @@ with 4 threads each).
 |---|---|
 | `manage.py`, `project/` | the shop: a Django project with LFS, its default theme, and `lfs-canonical` (settings, URLs, WSGI) |
 | `pyproject.toml`, `uv.lock` | the packages, with `django-lfs` pinned to the release the image is tagged with; the image installs exactly the versions in `uv.lock` |
-| `seed.py` | the demo data, written into the database while the image is built |
 | `demo/` | the public demo: settings and URLs on top of `project/`, its middleware, `prepare.py` (its database and carousel), and `start.sh` |
-| `Dockerfile` | installs the packages, builds both databases and the static files |
+| `Dockerfile` | installs the packages, builds both databases (demo data from LFS's `lfs_seed`, the superuser admin / admin) and the static files |
 
 ## Development
 

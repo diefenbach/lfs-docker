@@ -1,7 +1,7 @@
 """Builds the demo database demo.sqlite3 from the seeded laptop database while the image is built: admin can no
 longer log in, the demo manager may use the management only and has a dashboard about sales, direct debit (which
 asks for bank details) is off, and the home page shows a carousel of three slides. Run with
-DJANGO_SETTINGS_MODULE=demo.settings after seed.py."""
+DJANGO_SETTINGS_MODULE=demo.settings after lfs_seed."""
 
 import io
 
