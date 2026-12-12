@@ -1,0 +1,19 @@
+"""URLs of the shop: the storefront, the management interface, and the add-ons."""
+
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+
+urlpatterns = [
+    path("", include("lfs.core.urls")),
+    path("manage/", include("lfs.manage.urls")),
+    path("admin/", admin.site.urls),
+    path("reviews/", include("reviews.urls")),
+    path("captcha/", include("captcha.urls")),
+    path("canonical/", include("lfs_canonical.urls")),
+]
+
+if settings.DEBUG:
+    # Without debug (the public demo) demo/urls.py serves uploaded files.
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
