@@ -1,11 +1,12 @@
-"""Settings of the public demo: the lfs-starter settings with debug off, a separate database without the known
-admin password, the carousel add-on, no outgoing mail, static files served by WhiteNoise, and the demo middleware (banner, upload limit,
-blocked account changes, noindex). Start it with ``demo/start.sh``; laptop use (``docker run`` without a command)
-keeps ``project.settings``.
+"""Settings of the public demo: the shop's settings (``project.settings``) with debug off, a separate database
+without the known admin password, the carousel add-on, no outgoing mail, static files served by WhiteNoise, and the
+demo middleware (banner, upload limit, blocked account changes, noindex). Start it with ``demo/start.sh``; laptop use
+(``docker run`` without a command) keeps ``project.settings``.
 
-Environment: ``DJANGO_ALLOWED_HOSTS``, ``DJANGO_CSRF_TRUSTED_ORIGINS``, ``DJANGO_BEHIND_PROXY`` as in lfs-starter;
-``DJANGO_SECRET_KEY`` (``demo/start.sh`` generates one per container when unset); ``DEMO_RESET_INTERVAL`` for the
-banner text (default "every hour"); ``EMAIL_HOST`` and ``EMAIL_PORT`` (default 1025) of the demo's Mailpit.
+Environment: ``DJANGO_ALLOWED_HOSTS``, ``DJANGO_CSRF_TRUSTED_ORIGINS``, ``DJANGO_BEHIND_PROXY`` as in
+``project.settings``; ``DJANGO_SECRET_KEY`` (``demo/start.sh`` generates one per container when unset);
+``DEMO_RESET_INTERVAL`` for the banner text (default "every hour"); ``EMAIL_HOST`` and ``EMAIL_PORT`` (default 1025)
+of the demo's Mailpit.
 """
 
 import os
