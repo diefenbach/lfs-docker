@@ -22,7 +22,7 @@ BANNER_STYLE = (
 )
 
 
-MAIL_NOTICE_STYLE = "display:block;margin-top:.25rem;font-weight:600;color:#842029"
+MAIL_NOTICE_STYLE = "font-weight:600"
 
 
 def banner(path: str) -> str:
