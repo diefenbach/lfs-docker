@@ -19,12 +19,13 @@ ENV DJANGO_DEBUG=true \
 COPY pyproject.toml uv.lock /app/
 RUN uv sync --locked --no-dev --extra production -q
 
-COPY manage.py seed.py /app/
+COPY manage.py /app/
 COPY project /app/project
 COPY demo /app/demo
 RUN python manage.py migrate -v0 \
     && python manage.py lfs_init \
-    && python -W ignore seed.py \
+    && python -W ignore manage.py lfs_seed \
+    && DJANGO_SUPERUSER_PASSWORD=admin python manage.py createsuperuser --noinput --username admin --email admin@example.com \
     && DJANGO_SECRET_KEY=build-only python -W ignore -m demo.prepare \
     && DJANGO_SETTINGS_MODULE=demo.settings DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput -v0 \
     && useradd --no-create-home shop \

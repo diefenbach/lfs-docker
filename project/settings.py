@@ -11,7 +11,17 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
-from lfs.settings import LFS_APPS
+from lfs.settings import (
+    LFS_APPS,
+    LFS_AUTHENTICATION_BACKENDS,
+    LFS_CONTEXT_PROCESSORS,
+    LFS_CRISPY_ALLOWED_TEMPLATE_PACKS,
+    LFS_CRISPY_TEMPLATE_PACK,
+    LFS_DEFAULT_AUTO_FIELD,
+    LFS_REVIEWS_IS_REVIEWABLE,
+    LFS_REVIEWS_MODELS,
+    LFS_STATICFILES_FINDERS,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -49,7 +59,7 @@ CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 
-DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+DEFAULT_AUTO_FIELD = LFS_DEFAULT_AUTO_FIELD
 
 INSTALLED_APPS = [
     # Django apps, LFS with its default theme, and the add-ons LFS needs
@@ -76,18 +86,12 @@ TEMPLATES = [
         "DIRS": [],
         "APP_DIRS": True,
         "OPTIONS": {
-            "context_processors": [
-                "django.template.context_processors.debug",
-                "django.template.context_processors.request",
-                "django.contrib.auth.context_processors.auth",
-                "django.contrib.messages.context_processors.messages",
-                "lfs.core.context_processors.main",
-            ],
+            "context_processors": ["django.template.context_processors.debug", *LFS_CONTEXT_PROCESSORS],
         },
     },
 ]
 
-AUTHENTICATION_BACKENDS = ["lfs.customer.auth.EmailBackend", "django.contrib.auth.backends.ModelBackend"]
+AUTHENTICATION_BACKENDS = LFS_AUTHENTICATION_BACKENDS
 LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/manage/"
 
@@ -107,11 +111,7 @@ SITE_ID = 1
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "static"
-STATICFILES_FINDERS = [
-    "django.contrib.staticfiles.finders.FileSystemFinder",
-    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-    "compressor.finders.CompressorFinder",
-]
+STATICFILES_FINDERS = LFS_STATICFILES_FINDERS
 if not DEBUG:
     # Content-hashed file names (lfs_theme.3f2a....css), so browsers and proxies never mix old files with new HTML.
     # Needs `collectstatic`, which the Dockerfile runs.
@@ -121,7 +121,6 @@ if not DEBUG:
     }
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
-COMPRESS_ENABLED = False
 
 # No cache: LFS deletes cache entries when products and categories change, but with a cache per process (LocMemCache)
 # only in the gunicorn worker that saved; the other workers would show old prices.
@@ -154,15 +153,15 @@ LOGGING = {
 }
 
 # Forms
-CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
-CRISPY_TEMPLATE_PACK = "bootstrap5"
+CRISPY_ALLOWED_TEMPLATE_PACKS = LFS_CRISPY_ALLOWED_TEMPLATE_PACKS
+CRISPY_TEMPLATE_PACK = LFS_CRISPY_TEMPLATE_PACK
 
 # LFS: only the settings that differ from LFS's defaults (lfs/settings.py in django-lfs).
 LFS_CURRENCY = os.environ.get("LFS_CURRENCY", "EUR")
 
 # Reviews (django-reviews)
-REVIEWS_MODELS = ["catalog.product"]
-REVIEWS_IS_REVIEWABLE = "lfs.catalog.utils.is_reviewable"
+REVIEWS_MODELS = LFS_REVIEWS_MODELS
+REVIEWS_IS_REVIEWABLE = LFS_REVIEWS_IS_REVIEWABLE
 REVIEWS_SHOW_PREVIEW = False
 REVIEWS_IS_NAME_REQUIRED = False
 REVIEWS_IS_EMAIL_REQUIRED = False
