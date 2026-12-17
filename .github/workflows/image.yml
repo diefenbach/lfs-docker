@@ -38,7 +38,8 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository_owner }}/lfs
           tags: |
-            type=semver,pattern={{version}}
+            # PEP 440, like the LFS version: v1.19.2 -> :1.19.2, a rebuild v1.19.2.post1 -> :1.19.2.post1.
+            type=pep440,pattern={{version}}
             type=raw,value=latest
       - uses: docker/build-push-action@v6
         with:

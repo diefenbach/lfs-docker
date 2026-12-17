@@ -58,12 +58,16 @@ with 4 threads each).
 | `bin/test` | build the image, start a container, and check the home page, a product page with its image, the stylesheets, and the admin login; then the same for the public demo, its carousel, and its guards |
 
 A release: push a tag `v<version>`. GitHub Actions tests the image and publishes it for amd64 and arm64 to
-`ghcr.io/diefenbach/lfs` as `:<version>` and `:latest`. The tag is the LFS version and a build number:
-`v1.17.1-1` is the first image with django-lfs 1.17.1, `v1.17.1-2` the next one with the same LFS.
+`ghcr.io/diefenbach/lfs` as `:<version>` and `:latest`. The tag is the LFS version: `v1.19.2` publishes
+`ghcr.io/diefenbach/lfs:1.19.2`. Only when the same LFS needs a second image (a fix in this repository, newer
+packages), tag a post-release: `v1.19.2.post1`, then `v1.19.2.post2` (image `:1.19.2.post1`). Tags follow PEP 440
+like LFS itself, so a rebuild sorts after the first image; a `-1` suffix would be a SemVer pre-release and sort
+before it.
 
 ### A new LFS release
 
 1. Set the new version in `pyproject.toml` (`"django-lfs==1.18.0"`).
 2. `uv lock --upgrade` takes it and the newest allowed versions of the other packages (`uv lock` alone changes
    only django-lfs and what it needs).
-3. `bin/test`; then commit `pyproject.toml` and `uv.lock`, merge, and tag the release `v1.18.0-1`.
+3. `bin/test`; then commit `pyproject.toml` and `uv.lock`, merge, and tag the release `v1.18.0`:
+   `git tag -a v1.18.0 -m "lfs-docker 1.18.0" && git push origin v1.18.0`.
