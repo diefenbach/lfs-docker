@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     # Exactly the LFS release the image is tagged with (v1.18.1, a rebuild v1.18.1.post1); see "A new LFS release"
     # in the README.
-    "django-lfs==1.19.2",
+    "django-lfs==1.19.4",
     "lfs-canonical>=1.0,<2",
 ]
 
