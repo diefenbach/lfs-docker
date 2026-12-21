@@ -88,7 +88,7 @@ wheels = [
 
 [[package]]
 name = "django-lfs"
-version = "1.20.0"
+version = "1.20.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "babel" },
@@ -103,9 +103,9 @@ dependencies = [
     { name = "django-simple-captcha" },
     { name = "pillow" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/76/06/f5f946fd0d2856b176ed2dd2ab5c7ef6e64bc15c0159dc8893f832f32a7d/django_lfs-1.20.0.tar.gz", hash = "sha256:2c72fa2a13e26b370f132f2aa8be914249859e34b2c6df8d17dbb38419e048ae", size = 9450299, upload-time = "2026-12-18T15:21:09.35Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6a/e5/841863dab68c9e37eae235dc84cdb1ee3f6f9dbdb221a40a7569d7475fff/django_lfs-1.20.1.tar.gz", hash = "sha256:b57803f2224612beb43257cf00ef78d2f18e2065ca5a71eb7c6e0a764456dc3b", size = 9452854, upload-time = "2026-12-21T10:25:51.915Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d3/44/79c926e793c3af0c429c2f39367faea2d57b8b98876fe8b480327e008ea5/django_lfs-1.20.0-py3-none-any.whl", hash = "sha256:fe200d4b3b9813a7f6bd703367931c13020301b9280d38ca6fc9569fe46f90d4", size = 10127673, upload-time = "2026-12-18T15:21:01.896Z" },
+    { url = "https://files.pythonhosted.org/packages/01/d1/87c0b3bf2bd33462c081ed33578e0035be207b8ed1ad31679921d589729d/django_lfs-1.20.1-py3-none-any.whl", hash = "sha256:c3aad08b23024e3fb5ce5870c91bf8cffc576a69407ff92d5c376f36e4c83f9d", size = 10129862, upload-time = "2026-12-21T10:25:47.503Z" },
 ]
 
 [[package]]
@@ -222,7 +222,7 @@ production = [
 
 [package.metadata]
 requires-dist = [
-    { name = "django-lfs", specifier = "==1.20.0" },
+    { name = "django-lfs", specifier = "==1.20.1" },
     { name = "gunicorn", marker = "extra == 'production'", specifier = ">=23,<24" },
     { name = "lfs-canonical", specifier = ">=1.0,<2" },
     { name = "lfs-carousel", marker = "extra == 'production'", specifier = ">=2.1,<3" },
