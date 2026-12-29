@@ -23,8 +23,10 @@ from django.core.files.base import ContentFile  # noqa: E402
 from django.core.management import call_command  # noqa: E402
 from lfs_carousel.models import CarouselItem  # noqa: E402
 from PIL import Image as PILImage  # noqa: E402
+from PIL import ImageChops, ImageFilter  # noqa: E402
 
-from lfs.catalog.models import Product  # noqa: E402
+from lfs.core import demo_pictures  # noqa: E402
+from lfs.core.management.commands.lfs_seed import COLOURS, PRODUCTS  # noqa: E402
 from lfs.core.models import Shop  # noqa: E402
 from lfs.manage.dashboard.tiles import get_layout, resize_tile, switch_tiles  # noqa: E402
 from lfs.payment.models import PaymentMethod  # noqa: E402
@@ -70,15 +72,34 @@ PaymentMethod.objects.filter(name="Direct debit").update(active=False)
 call_command("migrate", "lfs_carousel", verbosity=0)
 
 
+def cut_out(slug: str) -> PILImage.Image:
+    """The drawing of a demo product in its first colour with its soft shadow, on a transparent background.
+
+    The shop's own pictures are opaque (white background), so the product is drawn again: the drawing's canvas knows
+    which pixels the product covers. Shadow and crop are those of ``_Canvas.finished`` in lfs.core.demo_pictures.
+    """
+    shape, colours = next((row[-6], row[-4]) for row in PRODUCTS if row[1] == slug)
+    canvas = demo_pictures._Canvas(COLOURS[colours[0]])
+    for part in demo_pictures.SHAPES[shape]:
+        canvas.draw(part)
+    canvas.finished()  # adds the light to canvas.image
+    size = (demo_pictures.SIZE, demo_pictures.SIZE)
+    product = canvas.product.resize(size, PILImage.Resampling.LANCZOS)
+    shadow = ImageChops.offset(product, 7, 12).filter(ImageFilter.GaussianBlur(11)).point(lambda value: value * 0.36)
+    picture = PILImage.new("RGBA", size, "#3a3f38")
+    picture.putalpha(shadow)
+    drawing = canvas.image.resize(size, PILImage.Resampling.LANCZOS).convert("RGBA")
+    drawing.putalpha(product)
+    picture.alpha_composite(drawing)
+    return picture.crop((24, 40, 576, 592))
+
+
 def banner(background: str, slugs: list[str]) -> ContentFile:
-    """A wide banner (1200 x 450) with the drawn pictures of three products on a coloured field, as PNG."""
+    """A wide banner (1200 x 450) with the drawings of three products on a coloured field, as PNG."""
     canvas = PILImage.new("RGB", (1200, 450), background)
     for i, slug in enumerate(slugs):
-        product = Product.objects.get(slug=slug)
-        image = product.get_image() or product.variants.order_by("variant_position").first().get_image()
-        with image.image.open() as f:
-            picture = PILImage.open(f).convert("RGB").resize((340, 340))
-        canvas.paste(picture, (55 + i * 380, 55))
+        picture = cut_out(slug).resize((340, 340), PILImage.Resampling.LANCZOS)
+        canvas.paste(picture, (55 + i * 380, 55), picture)
     buf = io.BytesIO()
     canvas.save(buf, "PNG")
     return ContentFile(buf.getvalue())

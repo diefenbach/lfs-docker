@@ -168,6 +168,14 @@ for slide in $slides; do
     type="$(curl -fs -o /dev/null -w '%{content_type}' "$base$slide")" || fail "carousel picture $slide is not served"
     [ "$type" = "image/png" ] || fail "carousel picture $slide has type $type"
 done
+in_demo python manage.py shell -v0 -c "
+from lfs_carousel.models import CarouselItem
+from PIL import Image
+for item in CarouselItem.objects.all():
+    banner = Image.open(item.image.path).convert('RGB')
+    for x in (55, 435, 815):  # the upper left corner of each product picture
+        assert banner.getpixel((x + 2, 57)) == banner.getpixel((0, 0)), (item.title, x, banner.getpixel((x + 2, 57)))
+" || fail "a carousel picture shows its products on a box instead of the coloured field"
 
 status="$(head -c 3000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}' -F 'f=@-' "$base/")"
 [ "$status" = 413 ] || fail "demo accepts a 3 MB upload (status $status)"
