@@ -88,12 +88,12 @@ def banner(background: str, slugs: list[str]) -> ContentFile:
 # demo still has no photos or third-party files.
 for position, (title, text, link, background, slugs) in enumerate(
     [
-        ("New season", "Linen dresses, light tees and pleated skirts for warm days.", "/category-women/", "#9caf88",
+        ("New season", "Linen dresses, light tees and pleated skirts for warm days.", "/category-women/", "#dce4da",
          ["linen-summer-dress", "organic-cotton-tee", "pleated-midi-skirt"]),
-        ("Sale: up to 40 % off", "Reduced while stocks last.", "/category-sale/", "#d4a23a",
+        ("Sale: up to 40 % off", "Reduced while stocks last.", "/category-sale/", "#f2c230",
          ["striped-breton-top", "rain-jacket", "espadrille"]),
         ("Free returns", "Try sneakers, boots and loafers at home and send back what does not fit.", "/category-shoes/",
-         "#2b3a55", ["canvas-sneaker", "leather-chelsea-boot", "suede-loafer"]),
+         "#12332e", ["canvas-sneaker", "leather-chelsea-boot", "suede-loafer"]),
     ]
 ):
     item = CarouselItem(content=Shop.objects.get(), title=title, text=text, link=link, position=(position + 1) * 10)
